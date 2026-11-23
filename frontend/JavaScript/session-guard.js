@@ -26,9 +26,19 @@
       const user = await response.json();
       if (!homes[user.role]) throw new Error('Perfil invalido');
       window.DATAPLATE_CURRENT_USER = user;
+      const initials = String(user.nome || '').trim().split(/\s+/).filter(Boolean)
+        .slice(0, 2).map(part => part[0]).join('').toUpperCase();
+      const fresh = { ...session, backendRole: user.role, userKey: keys[user.role],
+        name: user.nome || session.name, initials: initials || session.initials };
       if (!allowed[page].includes(user.role) || session.backendRole !== user.role) {
-        sessionStorage.setItem(key, JSON.stringify({ ...session, backendRole: user.role, userKey: keys[user.role], name: user.nome }));
+        sessionStorage.setItem(key, JSON.stringify(fresh));
         location.replace(homes[user.role]);
+        return;
+      }
+      // Nome alterado no servidor depois do login: atualiza a sessao e recarrega uma vez.
+      if (fresh.name !== session.name || fresh.initials !== session.initials) {
+        sessionStorage.setItem(key, JSON.stringify(fresh));
+        location.reload();
         return;
       }
       document.documentElement.style.visibility = '';
