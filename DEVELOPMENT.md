@@ -168,6 +168,8 @@ Get-Content database\migrations\016_email_change_tokens.sql | docker compose -f 
 
 A migracao `017_produto_esgotado.sql` (idempotente) cria em `produto` as colunas `esgotado`, `esgotado_motivo`, `esgotado_em` e `esgotado_por` (item esgotado no cardapio). O Docker Compose ja a executa na inicializacao, e a API cria as colunas que faltarem ao iniciar.
 
+A migracao `018_custo_margem_produto.sql` (idempotente) adiciona o custo unitario e a margem desejada ao cadastro de produtos. O Docker Compose a executa na inicializacao, e a API cria as colunas que faltarem ao iniciar.
+
 Para recriar o banco local do zero:
 
 ```powershell

@@ -28,11 +28,15 @@ CREATE TABLE IF NOT EXISTS produto (
     nome VARCHAR(200) NOT NULL,
     descricao TEXT,
     preco NUMERIC(10, 2) NOT NULL,
+    custo_unitario NUMERIC(10, 2),
+    margem_desejada NUMERIC(5, 2),
     imagem TEXT,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     tempo_preparo SMALLINT,
     destaque BOOLEAN NOT NULL DEFAULT FALSE,
-    criado_em TIMESTAMP NOT NULL DEFAULT now()
+    criado_em TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_produto_custo_unitario_nao_negativo CHECK (custo_unitario IS NULL OR custo_unitario >= 0),
+    CONSTRAINT ck_produto_margem_desejada_valida CHECK (margem_desejada IS NULL OR (margem_desejada >= 0 AND margem_desejada < 100))
 );
 
 CREATE TABLE IF NOT EXISTS mesa (

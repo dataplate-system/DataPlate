@@ -33,9 +33,24 @@ function extractErrorMessage(body, fallback) {
   return body.message || body.mensagem || body.erro || fallback;
 }
 
-let pedidoEmAndamento = localStorage.getItem("pedidoAtivo") === "true";
-let pedidoAtivoId = localStorage.getItem("pedidoAtivoId") || "";
-let pedidoAtivoToken = localStorage.getItem("pedidoAtivoToken") || "";
+const PEDIDOS_ACOMPANHAMENTO_KEY = "pedidosAcompanhamento";
+let pedidosAcompanhamento = (() => {
+  try {
+    const salvos = JSON.parse(localStorage.getItem(PEDIDOS_ACOMPANHAMENTO_KEY) || "[]");
+    return Array.isArray(salvos) ? salvos.filter((pedido) => pedido?.id && pedido?.token) : [];
+  } catch (_) {
+    return [];
+  }
+})();
+const pedidoLegadoId = localStorage.getItem("pedidoAtivoId") || "";
+const pedidoLegadoToken = localStorage.getItem("pedidoAtivoToken") || "";
+if (!pedidosAcompanhamento.length && localStorage.getItem("pedidoAtivo") === "true" && pedidoLegadoId && pedidoLegadoToken) {
+  pedidosAcompanhamento.push({ id: pedidoLegadoId, token: pedidoLegadoToken, status: "RECEBIDO", criadoEm: Date.now() });
+}
+const pedidoSelecionadoSalvo = pedidosAcompanhamento.find((pedido) => String(pedido.id) === String(localStorage.getItem("pedidoSelecionadoStatus")));
+let pedidoAtivoId = pedidoSelecionadoSalvo?.id || pedidosAcompanhamento.at(-1)?.id || pedidoLegadoId;
+let pedidoAtivoToken = pedidoSelecionadoSalvo?.token || pedidosAcompanhamento.at(-1)?.token || pedidoLegadoToken;
+let pedidoEmAndamento = pedidosAcompanhamento.length > 0 || localStorage.getItem("pedidoAtivo") === "true";
 // Pedido salvo sem token de acesso (versao anterior) nao pode mais ser consultado
 if (pedidoAtivoId && !pedidoAtivoToken) {
   localStorage.removeItem("pedidoAtivo");
@@ -47,7 +62,85 @@ let pedidoStatusTimer = null;
 let pedidoStatusSocket = null;
 let notaSelecionadaAvaliacao = 0;
 
+function salvarPedidosAcompanhamento() {
+  localStorage.setItem(PEDIDOS_ACOMPANHAMENTO_KEY, JSON.stringify(pedidosAcompanhamento));
+  pedidoEmAndamento = pedidosAcompanhamento.length > 0;
+  localStorage.setItem("pedidoAtivo", String(pedidoEmAndamento));
+  if (pedidoAtivoId && pedidoAtivoToken) {
+    localStorage.setItem("pedidoAtivoId", pedidoAtivoId);
+    localStorage.setItem("pedidoAtivoToken", pedidoAtivoToken);
+    localStorage.setItem("pedidoSelecionadoStatus", pedidoAtivoId);
+  } else {
+    localStorage.removeItem("pedidoAtivoId");
+    localStorage.removeItem("pedidoAtivoToken");
+    localStorage.removeItem("pedidoSelecionadoStatus");
+  }
+  renderizarSeletorPedidosStatus();
+}
+
+function renderizarSeletorPedidosStatus() {
+  const seletor = document.getElementById("seletorPedidoStatus");
+  if (!seletor) return;
+  const rotulo = document.getElementById("rotuloSeletorPedidoStatus");
+  const mostrarSeletor = pedidosAcompanhamento.length > 1;
+  const rotulosStatus = {
+    RECEBIDO: "Recebido",
+    EM_PREPARO: "Em preparo",
+    PRONTO: "Pronto",
+    SERVIDO: "Entregue",
+    ENTREGUE: "Entregue",
+    CANCELADO: "Cancelado"
+  };
+  seletor.replaceChildren();
+  pedidosAcompanhamento.forEach((pedido) => {
+    const opcao = document.createElement("option");
+    opcao.value = String(pedido.id);
+    const status = String(pedido.status || "RECEBIDO").toUpperCase();
+    opcao.textContent = `Pedido #${pedido.id} · ${rotulosStatus[status] || "Recebido"}`;
+    seletor.appendChild(opcao);
+  });
+  seletor.hidden = !mostrarSeletor;
+  seletor.style.display = mostrarSeletor ? "block" : "none";
+  if (rotulo) {
+    rotulo.hidden = !mostrarSeletor;
+    rotulo.style.display = mostrarSeletor ? "block" : "none";
+  }
+  if (pedidoAtivoId) seletor.value = String(pedidoAtivoId);
+}
+
+function selecionarPedidoStatus(pedidoId) {
+  const pedido = pedidosAcompanhamento.find((item) => String(item.id) === String(pedidoId));
+  if (!pedido) return;
+  pedidoAtivoId = String(pedido.id);
+  pedidoAtivoToken = pedido.token;
+  pedidoEmAndamento = true;
+  salvarPedidosAcompanhamento();
+  const numero = document.getElementById("pedidoNumero");
+  if (numero) numero.textContent = `Pedido #${pedidoAtivoId}`;
+  notaSelecionadaAvaliacao = 0;
+  document.querySelectorAll(".avaliacao-estrela").forEach((estrela) => {
+    estrela.classList.remove("selecionada");
+    estrela.setAttribute("aria-pressed", "false");
+  });
+  aplicarStatusPedidoReal(pedido.status || "RECEBIDO");
+  iniciarAcompanhamentoPedidoReal();
+}
+
+document.getElementById("seletorPedidoStatus")?.addEventListener("change", (event) => {
+  selecionarPedidoStatus(event.target.value);
+});
+if (pedidoAtivoId && pedidoAtivoToken) salvarPedidosAcompanhamento();
+
 let categoriaAtual = "todos";
+
+const OBSERVACAO_PEDIDO_RASCUNHO_KEY = "observacaoPedidoRascunho";
+const observacaoPedidoInput = document.getElementById("observacaoPedido");
+if (observacaoPedidoInput) {
+  observacaoPedidoInput.value = localStorage.getItem(OBSERVACAO_PEDIDO_RASCUNHO_KEY) || "";
+  observacaoPedidoInput.addEventListener("input", () => {
+    localStorage.setItem(OBSERVACAO_PEDIDO_RASCUNHO_KEY, observacaoPedidoInput.value);
+  });
+}
 
 let produtosCardapio = [];
 
@@ -462,7 +555,6 @@ function carregarCarrinho() {
             <span>${item.quantidade}</span>
             <button onclick="aumentar(${index})">+</button>
           </div>
-          ${campoObservacaoItem(item.observacao, escaparHtml, `data-observacao-carrinho="${index}"`, true)}
           ${item.quantidade > 1 ? `<button type="button" class="dividir-item" onclick="separarItemCarrinho(${index})">Separar uma unidade</button>` : ''}
         </div>
         <div class="acoes">
@@ -475,15 +567,6 @@ function carregarCarrinho() {
   document.getElementById("total").innerText = "Total: R$ " + total.toFixed(2);
   atualizarBadge();
 }
-
-document.getElementById('listaCarrinho')?.addEventListener('input', event => {
-  const indice = event.target.dataset.observacaoCarrinho;
-  if (indice === undefined) return;
-  const carrinho = JSON.parse(localStorage.getItem("carrinho")) || [];
-  if (!carrinho[indice]) return;
-  carrinho[indice].observacao = event.target.value;
-  localStorage.setItem("carrinho", JSON.stringify(carrinho));
-});
 
 function separarItemCarrinho(i) {
   const carrinho = JSON.parse(localStorage.getItem("carrinho")) || [];
@@ -779,33 +862,12 @@ async function confirmarPedido() {
     carregarCarrinho();
     return;
   }
-  atualizarResumoPagamento();
+  atualizarTotalPagamento();
 
   document.getElementById("telaCarrinho").style.display = "none";
   document.getElementById("telaPagamento").style.display = "block";
   atualizarTotalPagamento();
 }
-
-function atualizarResumoPagamento() {
-
-  let carrinho = JSON.parse(localStorage.getItem("carrinho")) || [];
-
-  let total = 0;
-
-  carrinho.forEach(item => {
-    total += item.preco * item.quantidade;
-  });
-
-  document.getElementById("totalPagamento").innerText =
-    "R$ " + total.toFixed(2).replace(".", ",");
-  document.getElementById('resumoItensPagamento').replaceChildren(...carrinho.map(item => {
-    const linha = document.createElement('li');
-    const observacao = item.observacao?.trim();
-    linha.textContent = `${item.quantidade}× ${item.nome}${observacao ? ` · ${observacao}` : ''}`;
-    return linha;
-  }));
-}
-
 
 async function pagamentoAprovado() {
   const carrinho = JSON.parse(localStorage.getItem("carrinho")) || [];
@@ -824,11 +886,14 @@ async function pagamentoAprovado() {
     return false;
   }
 
-  const obs = document.getElementById('observacaoPedido')?.value.trim() || null;
+  const obs = document.getElementById('observacaoPedido')?.value.trim()
+    || localStorage.getItem(OBSERVACAO_PEDIDO_RASCUNHO_KEY)?.trim()
+    || null;
   const pedido = {
     ...(mesaQrValida() ? { mesaToken: mesaQrToken } : { numeroMesa: mesaManualNumero }),
     formaPagamento: pagamentoSelecionado || null,
-    ...(obs && { observacoes: obs }),
+    observacoes: obs,
+    observacoesCozinha: obs,
     itens: carrinho.map(item => ({
       produtoId: item.produtoId,
       quantidade: item.quantidade,
@@ -850,8 +915,16 @@ async function pagamentoAprovado() {
       throw new Error(extractErrorMessage(body, "Nao foi possivel salvar o pedido."));
     }
     const pedidoCriado = await response.json();
+    localStorage.removeItem(OBSERVACAO_PEDIDO_RASCUNHO_KEY);
+    const campoObservacaoPedido = document.getElementById("observacaoPedido");
+    if (campoObservacaoPedido) campoObservacaoPedido.value = "";
     pedidoAtivoId = String(pedidoCriado.id || "");
     pedidoAtivoToken = String(pedidoCriado.tokenAcesso || "");
+    if (pedidoAtivoId && pedidoAtivoToken) {
+      pedidosAcompanhamento = pedidosAcompanhamento.filter((pedidoSalvo) => String(pedidoSalvo.id) !== pedidoAtivoId);
+      pedidosAcompanhamento.push({ id: pedidoAtivoId, token: pedidoAtivoToken, status: "RECEBIDO", criadoEm: Date.now() });
+      salvarPedidosAcompanhamento();
+    }
     if (mesaQrContext) {
       mesaQrContext.status = "ocupada";
       mesaQrContext.aberta = true;
@@ -874,8 +947,8 @@ async function pagamentoAprovado() {
     return false;
   }
 
-  localStorage.setItem("pedidoAtivo", "true");
-  pedidoEmAndamento = true;
+  pedidoEmAndamento = pedidosAcompanhamento.length > 0;
+  localStorage.setItem("pedidoAtivo", String(pedidoEmAndamento));
   localStorage.removeItem("carrinho");
   atualizarBadge();
 
@@ -998,31 +1071,71 @@ function fecharTelaPagamento() {
 
 // botão estatus
 
-function novoPedido() {
+function limparStatusEVoltarAoCardapio() {
   document.getElementById("telaStatus").style.display = "none";
   document.getElementById("telaLista").style.display = "block";
-
-  localStorage.removeItem("pedidoAtivo");
-  localStorage.removeItem("pedidoAtivoId");
-  localStorage.removeItem("pedidoAtivoToken");
-  pedidoEmAndamento = false;
-  pedidoAtivoId = "";
-  pedidoAtivoToken = "";
-  pararAcompanhamentoPedido();
-
-  document.querySelectorAll(".step").forEach(el => {
-    el.classList.remove("ativo");
+  localStorage.removeItem("carrinho");
+  const observacao = document.getElementById("observacaoPedido");
+  if (observacao) observacao.value = "";
+  localStorage.removeItem(OBSERVACAO_PEDIDO_RASCUNHO_KEY);
+  notaSelecionadaAvaliacao = 0;
+  document.querySelectorAll(".avaliacao-estrela").forEach((estrela) => {
+    estrela.classList.remove("selecionada");
+    estrela.setAttribute("aria-pressed", "false");
   });
+  const comentario = document.getElementById("avaliacaoComentario");
+  if (comentario) comentario.value = "";
+  const avaliacao = document.getElementById("avaliacaoPedido");
+  if (avaliacao) avaliacao.style.display = "none";
+  carregarCarrinho();
 
+  document.querySelectorAll(".step").forEach((el) => el.classList.remove("ativo"));
   document.getElementById("statusAtual").innerText = "Pedido Recebido";
   document.getElementById("mensagemStatus").innerText = "Seu pedido foi recebido";
   atualizarBarraFlutuante();
 }
 
+function fazerOutroPedido() {
+  // Mantém os pedidos pendentes para que possam ser escolhidos e avaliados depois.
+  limparStatusEVoltarAoCardapio();
+}
+
+function novoPedido() {
+  // Chamado depois de avaliar ou dispensar a avaliação: encerra somente o pedido exibido.
+  pedidosAcompanhamento = pedidosAcompanhamento.filter((pedido) => String(pedido.id) !== String(pedidoAtivoId));
+  const proximoPedido = pedidosAcompanhamento.at(-1);
+  if (proximoPedido) {
+    pedidoAtivoId = String(proximoPedido.id);
+    pedidoAtivoToken = proximoPedido.token;
+  } else {
+    pedidoAtivoId = "";
+    pedidoAtivoToken = "";
+    pararAcompanhamentoPedido();
+  }
+  salvarPedidosAcompanhamento();
+  limparStatusEVoltarAoCardapio();
+  if (proximoPedido) iniciarAcompanhamentoPedidoReal();
+
+  const barra = document.getElementById("barraFlutuante");
+  if (barra && !pedidoEmAndamento && !(JSON.parse(localStorage.getItem("carrinho")) || []).length) {
+    barra.classList.remove("ativa");
+    delete barra.dataset.modo;
+    const tituloBarra = document.getElementById("tituloBarra");
+    const subtituloBarra = document.getElementById("subtituloBarra");
+    const valorBarra = document.getElementById("valorBarra");
+    if (tituloBarra) tituloBarra.textContent = "";
+    if (subtituloBarra) subtituloBarra.textContent = "";
+    if (valorBarra) valorBarra.textContent = "";
+  }
+}
+
 function abrirPedidoEmAndamento() {
-  if (pedidoEmAndamento) {
+  if (pedidoEmAndamento && pedidoAtivoId) {
     document.getElementById("telaLista").style.display = "none";
     document.getElementById("telaStatus").style.display = "block";
+    renderizarSeletorPedidosStatus();
+    const atual = pedidosAcompanhamento.find((pedido) => String(pedido.id) === String(pedidoAtivoId));
+    if (atual?.status) aplicarStatusPedidoReal(atual.status);
     iniciarAcompanhamentoPedidoReal();
   } else {
     mostrarNotificacao(
@@ -1035,6 +1148,12 @@ function abrirPedidoEmAndamento() {
 
 function aplicarStatusPedidoReal(statusPedido) {
   const status = String(statusPedido || "RECEBIDO").toUpperCase();
+  const pedidoAcompanhado = pedidosAcompanhamento.find((pedido) => String(pedido.id) === String(pedidoAtivoId));
+  if (pedidoAcompanhado && pedidoAcompanhado.status !== status) {
+    pedidoAcompanhado.status = status;
+    localStorage.setItem(PEDIDOS_ACOMPANHAMENTO_KEY, JSON.stringify(pedidosAcompanhamento));
+    renderizarSeletorPedidosStatus();
+  }
   const etapas = {
     RECEBIDO: 1,
     EM_PREPARO: 2,
@@ -1096,6 +1215,7 @@ function exibirAvaliacaoSeNecessaria(statusPedido) {
 function inicializarAvaliacaoPedido() {
   const estrelas = document.querySelectorAll(".avaliacao-estrela");
   const botao = document.getElementById("btnEnviarAvaliacao");
+  const botaoPular = document.getElementById("btnNaoAvaliar");
 
   if (!botao || !estrelas.length) return;
 
@@ -1104,9 +1224,15 @@ function inicializarAvaliacaoPedido() {
       notaSelecionadaAvaliacao = Number(estrela.dataset.nota || 0);
       estrelas.forEach((item) => {
         const selecionada = Number(item.dataset.nota || 0) <= notaSelecionadaAvaliacao;
-        item.style.color = selecionada ? "#fbbf24" : "#d1d5db";
+        item.classList.toggle("selecionada", selecionada);
+        item.setAttribute("aria-pressed", String(Number(item.dataset.nota || 0) === notaSelecionadaAvaliacao));
       });
     });
+  });
+
+  botaoPular?.addEventListener("click", () => {
+    if (pedidoAtivoId) localStorage.setItem(getPedidoAvaliacaoStorageKey(), "true");
+    novoPedido();
   });
 
   botao.addEventListener("click", async () => {
@@ -1136,15 +1262,16 @@ function inicializarAvaliacaoPedido() {
         throw new Error(extractErrorMessage(body, "Não foi possível enviar a avaliação."));
       }
       localStorage.setItem(getPedidoAvaliacaoStorageKey(), "true");
-      document.getElementById("avaliacaoPedido").style.display = "none";
-      if (mensagem) mensagem.textContent = "Obrigado pela avaliação!";
       mostrarNotificacao("sucesso", "Avaliação", "Obrigado pelo feedback.");
+      novoPedido();
     } catch (error) {
       if (mensagem) mensagem.textContent = error.message || "Não foi possível enviar a avaliação.";
       mostrarNotificacao("erro", "Avaliação", error.message || "Não foi possível enviar a avaliação.");
     }
   });
 }
+
+inicializarAvaliacaoPedido();
 
 function pararAcompanhamentoPedido() {
   if (pedidoStatusTimer) window.clearInterval(pedidoStatusTimer);
@@ -1436,6 +1563,7 @@ function atualizarBarraFlutuante(){
   if(!cardapioVisivel){
 
     barra.classList.remove("ativa");
+    barra.style.setProperty("display", "none", "important");
 
     return;
   }
@@ -1446,15 +1574,16 @@ function atualizarBarraFlutuante(){
 
   if(pedidoEmAndamento){
 
+    barra.style.removeProperty("display");
     barra.classList.add("ativa");
 
     barra.dataset.modo = "status";
-    titulo.innerText = pedidoAtivoId
-      ? `Pedido #${pedidoAtivoId} em andamento`
-      : "Pedido em andamento";
+    titulo.innerText = pedidosAcompanhamento.length > 1
+      ? `${pedidosAcompanhamento.length} pedidos para acompanhar`
+      : pedidoAtivoId ? `Pedido #${pedidoAtivoId} em andamento` : "Pedido em andamento";
 
     subtitulo.innerText =
-      "Toque para acompanhar";
+      pedidosAcompanhamento.length > 1 ? "Toque para escolher o pedido" : "Toque para acompanhar";
 
     valor.innerText = "Acompanhar";
 
@@ -1467,6 +1596,7 @@ function atualizarBarraFlutuante(){
 
   if(carrinho.length > 0){
 
+    barra.style.removeProperty("display");
     barra.classList.add("ativa");
 
     barra.dataset.modo = "carrinho";
@@ -1481,6 +1611,11 @@ function atualizarBarraFlutuante(){
   }else{
 
     barra.classList.remove("ativa");
+    barra.style.setProperty("display", "none", "important");
+    delete barra.dataset.modo;
+    titulo.textContent = "";
+    subtitulo.textContent = "";
+    valor.textContent = "";
   }
 
 }

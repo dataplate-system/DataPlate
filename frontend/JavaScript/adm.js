@@ -341,6 +341,7 @@ async function apiFetch(endpoint, options = {}) {
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
+    ...(options.method && options.method !== 'GET' ? {} : { cache: 'no-store' }),
     headers
   });
 
@@ -1173,7 +1174,7 @@ function configureField(field) {
     field.addEventListener('input', () => { field.value = formatCep(field.value); });
   } else if (key.includes('salário') || key.includes('salario') || key.includes('salary') ||
              key.includes('preço') || key.includes('preco') || key.includes('price') ||
-             (field.name === 'salary' || field.name === 'price')) {
+             (field.name === 'salary' || field.name === 'price' || field.name === 'unitCost')) {
     field.classList.add('masked-input');
     field.inputMode = 'numeric';
     field.addEventListener('input', () => {
@@ -1587,6 +1588,44 @@ document.querySelector('.category-remove-button')?.addEventListener('click', asy
 // Carrega categorias do backend ao iniciar o painel
 carregarCategorias();
 
+const dishForm = document.getElementById('addDishForm');
+const dishCostInput = dishForm?.querySelector('[name="unitCost"]');
+const dishMarginInput = dishForm?.querySelector('[name="targetMargin"]');
+const dishSellingPriceInput = dishForm?.querySelector('[name="price"]');
+
+function atualizarPrecoVendaProduto() {
+  if (!dishCostInput || !dishMarginInput || !dishSellingPriceInput) return null;
+  const custo = parseCurrencyValue(dishCostInput.value);
+  const margemRaw = dishMarginInput.value.trim().replace(',', '.');
+  const margem = margemRaw === '' ? null : Number(margemRaw);
+  if (custo == null) return null;
+  if (margem == null) {
+    const precoAtual = parseCurrencyValue(dishSellingPriceInput.value);
+    if (custo <= 0 || precoAtual == null) return null;
+    const margemCalculada = Math.round(((precoAtual - custo) / custo) * 10000) / 100;
+    if (margemCalculada >= 0 && margemCalculada < 100) {
+      dishMarginInput.value = margemCalculada.toFixed(2);
+      return precoAtual;
+    }
+    return null;
+  }
+  if (!Number.isFinite(margem) || margem < 0 || margem >= 100) {
+    return null;
+  }
+  const precoVenda = Math.round((custo * (1 + margem / 100)) * 100) / 100;
+  dishSellingPriceInput.value = formatCurrencyInput(floatToInputDigits(precoVenda));
+  return precoVenda;
+}
+
+dishCostInput?.addEventListener('input', () => {
+  if (dishMarginInput?.value.trim()) atualizarPrecoVendaProduto();
+});
+dishCostInput?.addEventListener('change', atualizarPrecoVendaProduto);
+dishMarginInput?.addEventListener('input', atualizarPrecoVendaProduto);
+dishSellingPriceInput?.addEventListener('change', () => {
+  if (!dishMarginInput?.value.trim()) atualizarPrecoVendaProduto();
+});
+
 document.getElementById('addDishForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!validateForm(e.target)) return;
@@ -1608,6 +1647,12 @@ document.getElementById('addDishForm')?.addEventListener('submit', async (e) => 
     nome: formData.get('name'),
     idCategoria: Number(formData.get('category')),
     preco: parseCurrencyValue(formData.get('price')),
+    ...(id && parseCurrencyValue(formData.get('unitCost')) == null
+      ? {}
+      : { custoUnitario: parseCurrencyValue(formData.get('unitCost')) }),
+    ...(id && String(formData.get('targetMargin') || '').trim() === ''
+      ? {}
+      : { margemDesejada: String(formData.get('targetMargin') || '').trim() === '' ? null : Number(String(formData.get('targetMargin')).replace(',', '.')) }),
     descricao: formData.get('description'),
     imagem,
     tempoPreparo: Number(formData.get('prepTime')) || null,
@@ -1615,28 +1660,28 @@ document.getElementById('addDishForm')?.addEventListener('submit', async (e) => 
     destaque: formData.get('featured') === 'on'
   };
 
-  const request = id ? putJson(`/produtos/${id}`, produto) : postJson('/produtos', produto);
-  request
-    .then((produtoSalvo) => {
-      closeModal('addDishModal');
-      resetCrudForm(e.target, 'addDishModal');
-      carregarProdutos();
-      showSuccessModal(
-        id ? 'Prato atualizado!' : 'Prato cadastrado!',
-        id ? `<strong>${produtoSalvo.nome}</strong> foi atualizado no cardápio.`
-           : `<strong>${produtoSalvo.nome}</strong> foi adicionado ao cardápio com sucesso.`
-      );
-    })
-    .catch((error) => {
-      console.error('Erro ao salvar prato:', error);
-      const msg = error.message || '';
-      // Mensagem amigavel quando a categoria (FK) nao existe no banco
-      if (msg.includes('categoria') || msg.includes('id_categoria') || msg.includes('violates foreign key') || msg.includes('constraint')) {
-        showToast('Categoria nao encontrada no banco. Verifique se o schema local foi carregado corretamente.', 'error');
-      } else {
-        showToast(msg || 'Erro ao salvar prato.');
-      }
-    });
+  try {
+    const produtoSalvo = id
+      ? await putJson(`/produtos/${id}`, produto)
+      : await postJson('/produtos', produto);
+    await carregarProdutos();
+    closeModal('addDishModal');
+    resetCrudForm(e.target, 'addDishModal');
+    showSuccessModal(
+      id ? 'Prato atualizado!' : 'Prato cadastrado!',
+      id ? `<strong>${produtoSalvo.nome}</strong> foi atualizado no cardápio.`
+         : `<strong>${produtoSalvo.nome}</strong> foi adicionado ao cardápio com sucesso.`
+    );
+  } catch (error) {
+    console.error('Erro ao salvar prato:', error);
+    const msg = error.message || '';
+    // Mensagem amigavel quando a categoria (FK) nao existe no banco
+    if (msg.includes('categoria') || msg.includes('id_categoria') || msg.includes('violates foreign key') || msg.includes('constraint')) {
+      showToast('Categoria nao encontrada no banco. Verifique se o schema local foi carregado corretamente.', 'error');
+    } else {
+      showToast(msg || 'Erro ao salvar prato.');
+    }
+  }
 });
 
 // Add User Modal: o submit (criar e editar) fica em initUserForm(), na secao CONFIG USUARIOS.
@@ -4566,6 +4611,9 @@ window.editarProduto = function(id) {
   form.querySelector('[name="name"]').value = produto.nome || '';
   form.querySelector('[name="category"]').value = String(produto.idCategoria || 1);
   form.querySelector('[name="price"]').value = produto.preco ? formatCurrencyInput(floatToInputDigits(produto.preco)) : '';
+  form.querySelector('[name="unitCost"]').value = produto.custoUnitario != null ? formatCurrencyInput(floatToInputDigits(produto.custoUnitario)) : '';
+  form.querySelector('[name="targetMargin"]').value = produto.margemDesejada != null ? String(produto.margemDesejada) : '';
+  atualizarPrecoVendaProduto();
   form.querySelector('[name="prepTime"]').value = produto.tempoPreparo || '';
   form.querySelector('[name="description"]').value = produto.descricao || '';
   form.querySelector('[name="available"]').checked = produto.ativo !== false;

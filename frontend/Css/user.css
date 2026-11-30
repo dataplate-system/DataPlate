@@ -2573,6 +2573,101 @@ h2 {
   }
 }
 
+/* Voltar padronizado nas telas de carrinho, pagamento e status. */
+#telaCarrinho .voltar,
+#telaPagamento .voltar,
+#telaPix .voltar,
+#telaDinheiro .voltar,
+#telaCartaoMesa .voltar,
+#telaStatus .voltar {
+  width:46px;
+  height:46px;
+  min-width:46px;
+  min-height:46px;
+  padding:0;
+  border:1px solid rgba(255,255,255,0.82);
+  border-radius:50%;
+  background:rgba(255,255,255,0.72) !important;
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  box-shadow:0 2px 8px rgba(0,0,0,0.20);
+  display:grid;
+  place-items:center;
+  color:#111827;
+  font-size:20px;
+  line-height:1;
+  opacity:1;
+}
+
+#telaStatus { padding-top:112px !important; }
+#telaStatus .status-topo {
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  z-index:1002;
+  justify-content:space-between;
+  background:transparent;
+  box-shadow:none;
+  border-bottom:0;
+}
+#telaStatus .status-page-title { margin:0 0 14px; text-align:center; font-size:22px; }
+#telaStatus .status-topo-spacer { width:46px; height:46px; flex:0 0 46px; }
+#telaStatus .status-topo .voltar { border-radius:8px; }
+#telaCarrinho .voltar { border-radius:8px; }
+
+#avaliacaoPedido .avaliacao-estrela {
+  display:inline-grid;
+  place-items:center;
+  width:36px;
+  height:40px;
+  min-height:0 !important;
+  padding:0;
+  border:0 !important;
+  background:transparent !important;
+  color:#d1d5db !important;
+  font-size:30px;
+  line-height:1;
+  cursor:pointer;
+  transition:color .15s ease, transform .15s ease;
+}
+#avaliacaoPedido .avaliacao-estrela:hover,
+#avaliacaoPedido .avaliacao-estrela.selecionada { color:#f85b15 !important; }
+#avaliacaoPedido .avaliacao-estrela:hover { transform:scale(1.12); }
+.btn-nao-avaliar {
+  display:block;
+  margin:8px auto 0;
+  padding:8px 12px;
+  border:0;
+  background:transparent;
+  color:#64748b;
+  font:inherit;
+  font-size:14px;
+  text-decoration:none;
+  cursor:pointer;
+}
+#seletorPedidoStatus {
+  display:block;
+  width:min(100%, 420px);
+  min-height:44px;
+  margin:0 auto 14px;
+  padding:8px 12px;
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+  background:#fff;
+  color:#111827;
+  font:inherit;
+}
+#seletorPedidoStatus[hidden] { display:none !important; }
+.rotulo-seletor-pedido {
+  width:min(100%, 420px);
+  margin:0 auto 6px;
+  color:#374151;
+  font-size:13px;
+  font-weight:700;
+}
+.rotulo-seletor-pedido[hidden] { display:none !important; }
+
 /* Tela de detalhe do produto — desktop harmonico (2 colunas centralizadas) */
 @media screen and (min-width:769px){
   #telaProdutoDinamico .detalhe-corpo{

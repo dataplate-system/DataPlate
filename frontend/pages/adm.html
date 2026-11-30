@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827" />
   <title>DataPlate - Painel Administrativo</title>
   <link rel="icon" href="../images/brand/logo-dataplate.png" />
-  <link rel="stylesheet" href="../Css/adm.css?v=20261123-item-esgotado" />
+  <link rel="stylesheet" href="../Css/adm.css?v=20261129-margem-prefixo-percentual-2" />
   <link rel="stylesheet" href="../Css/design-system.css?v=20260928-stock-card-v2" />
   <link rel="stylesheet" href="../Css/responsive.css?v=20261005-mobile-mesas" />
   <link rel="stylesheet" href="../Css/dashboard-home.css?v=20261021-pedidos-visibility" />
@@ -2194,9 +2194,11 @@
 
    <div class="modal" id="addDishModal">
    <div class="modal-content">
-     <button class="modal-close" onclick="closeModal('addDishModal')">
-        ✕
-      </button>
+     <button type="button" class="modal-close admin-back-button" onclick="closeModal('addDishModal')" aria-label="Fechar">
+       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+         <path d="m7 7 10 10M17 7 7 17" />
+       </svg>
+     </button>
      <div class="modal-header">Novo Item</div>
      <form id="addDishForm">
        <input type="hidden" name="id" data-optional="true" />
@@ -2227,9 +2229,22 @@
                 <option value="6">Bebidas</option>
              </select>
            </div>
+            <div class="form-row dish-cost-row">
+              <div class="form-group">
+                <label for="dishUnitCost">Custo unitário (R$)</label>
+                <input type="text" id="dishUnitCost" name="unitCost" placeholder="R$ 0,00" inputmode="numeric" autocomplete="off" data-optional="true" />
+              </div>
+              <div class="form-group">
+                <label for="dishTargetMargin">Margem estabelecida (%)</label>
+                <div class="dish-margin-input-wrap">
+                  <span aria-hidden="true">%</span>
+                  <input type="number" id="dishTargetMargin" name="targetMargin" min="0" max="99.99" step="0.01" placeholder="60,00" data-optional="true" />
+                </div>
+              </div>
+            </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Preço (R$)</label>
+                <label>Preço de venda (R$)</label>
                 <input
                   type="text"
                   name="price"
@@ -2605,6 +2620,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <script src="../JavaScript/adm.js?v=20261123-item-esgotado-2" defer></script>
+  <script src="../JavaScript/adm.js?v=20261129-margem-auto-3" defer></script>
 </body>
 </html>

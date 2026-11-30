@@ -31,7 +31,7 @@ body:has(#telaLista) {
   display: block;
   width: 92px !important;
   height: 92px !important;
-  border-radius: 50% !important;
+  border-radius: 8px !important;
   filter: none !important;
   object-fit: contain;
   margin: 0 auto 40px;
@@ -39,6 +39,7 @@ body:has(#telaLista) {
 
 /* Mantem a logo do restaurante no mesmo tamanho do cardapio nas telas internas. */
 #telaCarrinho .logo-topo,
+#telaStatus .logo-topo,
 #telaPagamento .logo-topo,
 #telaPix .logo-topo,
 #telaDinheiro .logo-topo,
@@ -51,9 +52,11 @@ body:has(#telaLista) {
 }
 
 #telaCarrinho .topo,
+#telaStatus .topo,
 #telaPagamento .topo,
 #telaPix .topo,
-#telaDinheiro .topo {
+#telaDinheiro .topo,
+[id^="telaProduto"] .topo {
   position: fixed !important;
   top: 0 !important;
   left: 0;
@@ -69,7 +72,8 @@ body:has(#telaLista) {
 #telaCarrinho,
 #telaPagamento,
 #telaPix,
-#telaDinheiro {
+#telaDinheiro,
+[id^="telaProduto"] {
   padding-top: 92px !important;
 }
 #telaDinheiro .topo .voltar {
@@ -188,30 +192,35 @@ body:has(#telaLista) {
   cursor: wait;
 }
 #telaLista .banner-topo .voltar {
-  width: 36px;
-  height: 36px;
-  min-height: 36px !important;
+  width: 46px;
+  height: 46px;
+  min-width: 46px !important;
+  min-height: 46px !important;
   padding: 0 !important;
-  border: 0 !important;
-  border-radius: 6px !important;
-  background: rgb(255 255 255 / 75%) !important;
+  border: 1px solid rgb(255 255 255 / 82%) !important;
+  border-radius: 8px !important;
+  background: rgb(255 255 255 / 72%) !important;
   color: #222 !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%) !important;
 }
 body:has(#telaLista) #cartFloat {
   top: 36px;
   right: 36px;
-  width: 36px;
-  height: 36px;
-  min-height: 36px !important;
+  width: 46px;
+  height: 46px;
+  min-width: 46px !important;
+  min-height: 46px !important;
   padding: 0 !important;
-  border: 0 !important;
-  border-radius: 50% !important;
-  background: rgb(255 255 255 / 85%) !important;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 10%) !important;
+  border: 1px solid rgb(255 255 255 / 82%) !important;
+  border-radius: 8px !important;
+  background: rgb(255 255 255 / 72%) !important;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%) !important;
   font-size: 20px;
 }
 body:has(#telaCarrinho[style*="display: block"]) #cartFloat {
+  display: none !important;
+}
+body:has(#telaStatus[style*="display: block"]) #cartFloat {
   display: none !important;
 }
 body:has(#telaPagamento[style*="display: block"]) #cartFloat,
@@ -378,9 +387,10 @@ body:has(#barraFlutuante.ativa) #telaLista .conteudo { padding-bottom: calc(64px
   }
   #telaLista .banner-topo .voltar,
   body:has(#telaLista) #cartFloat {
-    width: 44px;
-    height: 44px;
-    min-height: 44px !important;
+    width: 46px;
+    height: 46px;
+    min-width: 46px !important;
+    min-height: 46px !important;
   }
 }
 @media (max-width: 600px) {

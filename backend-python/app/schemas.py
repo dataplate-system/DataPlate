@@ -145,6 +145,8 @@ class ProdutoRequest(BaseModel):
     nome: str | None = None
     descricao: str | None = None
     preco: Decimal | None = None
+    custoUnitario: Decimal | None = Field(default=None, ge=Decimal("0.00"), le=Decimal("999999.99"), decimal_places=2)
+    margemDesejada: Decimal | None = Field(default=None, ge=Decimal("0.00"), lt=Decimal("100.00"), decimal_places=2)
     imagem: str | None = None
     ativo: bool | None = None
     tempoPreparo: int | None = None
@@ -160,6 +162,8 @@ class ProdutoResponse(BaseModel):
     nome: str
     descricao: str | None
     preco: float
+    custoUnitario: float | None = None
+    margemDesejada: float | None = None
     imagem: str | None
     ativo: bool
     tempoPreparo: int | None
@@ -411,6 +415,7 @@ class PedidoCreateRequest(BaseModel):
     pagamentosDivididos: list[PagamentoDivididoRequest] | None = Field(default=None, min_length=2, max_length=12)
     desconto: Decimal | None = None
     observacoes: str | None = None
+    observacoesCozinha: str | None = None
     itens: list[PedidoItemRequest] = Field(min_length=1)
 
 
@@ -498,6 +503,7 @@ class PedidoResponse(BaseModel):
     atualizadoEm: datetime | None = None
     valorTotal: float
     observacoes: str | None
+    observacoesCozinha: str | None = None
     itens: list[PedidoItemResponse]
     tokenAcesso: str | None = None
 

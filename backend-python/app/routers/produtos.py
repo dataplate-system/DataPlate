@@ -25,7 +25,8 @@ def listar_produtos(
 ) -> list[ProdutoResponse]:
     produtos = db.scalars(select(Produto).where(Produto.ativo.is_(True)).limit(500)).all()
     nomes = _nomes_responsaveis(db, produtos) if usuario is not None else {}
-    return [_to_response(produto, nomes) for produto in produtos]
+    incluir_custos = usuario is not None and usuario.role == Role.GERENTE
+    return [_to_response(produto, nomes, incluir_custos) for produto in produtos]
 
 
 @router.get("/{produto_id}", response_model=ProdutoResponse)
@@ -42,7 +43,8 @@ def obter_produto(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Produto nao encontrado")
 
     nomes = _nomes_responsaveis(db, [produto]) if usuario is not None else {}
-    return _to_response(produto, nomes)
+    incluir_custos = usuario is not None and usuario.role == Role.GERENTE
+    return _to_response(produto, nomes, incluir_custos)
 
 
 @router.put("/{produto_id}/disponibilidade", response_model=ProdutoResponse)
@@ -100,6 +102,8 @@ def criar_produto(request: ProdutoRequest, db: Session = Depends(get_db)) -> Pro
         nome=request.nome.strip(),
         descricao=request.descricao,
         preco=request.preco,
+        custo_unitario=request.custoUnitario,
+        margem_desejada=request.margemDesejada,
         imagem=request.imagem.strip() if request.imagem is not None else None,
         ativo=True if request.ativo is None else request.ativo,
         tempo_preparo=request.tempoPreparo,
@@ -116,7 +120,7 @@ def criar_produto(request: ProdutoRequest, db: Session = Depends(get_db)) -> Pro
         db.commit()
         db.refresh(produto)
 
-    return _to_response(produto)
+    return _to_response(produto, incluir_custos=True)
 
 
 @router.put(
@@ -136,6 +140,10 @@ def atualizar_produto(produto_id: int, request: ProdutoRequest, db: Session = De
         produto.nome = request.nome.strip()
     if request.preco is not None and request.preco > 0:
         produto.preco = request.preco
+    if "custoUnitario" in request.model_fields_set:
+        produto.custo_unitario = request.custoUnitario
+    if "margemDesejada" in request.model_fields_set:
+        produto.margem_desejada = request.margemDesejada
     if request.descricao is not None:
         produto.descricao = request.descricao.strip()
     if request.codigo is not None:
@@ -161,7 +169,7 @@ def atualizar_produto(produto_id: int, request: ProdutoRequest, db: Session = De
         db.commit()
         db.refresh(produto)
 
-    return _to_response(produto)
+    return _to_response(produto, incluir_custos=True)
 
 
 @router.delete(
@@ -216,7 +224,11 @@ def _publicar_disponibilidade(produto: ProdutoResponse) -> None:
     anyio.from_thread.run(manager.broadcast, payload)
 
 
-def _to_response(produto: Produto, nomes: dict[int, str] | None = None) -> ProdutoResponse:
+def _to_response(
+    produto: Produto,
+    nomes: dict[int, str] | None = None,
+    incluir_custos: bool = False,
+) -> ProdutoResponse:
     esgotado = bool(produto.esgotado)
     return ProdutoResponse(
         id=produto.id,
@@ -225,6 +237,8 @@ def _to_response(produto: Produto, nomes: dict[int, str] | None = None) -> Produ
         nome=produto.nome,
         descricao=produto.descricao,
         preco=float(produto.preco),
+        custoUnitario=float(produto.custo_unitario) if incluir_custos and produto.custo_unitario is not None else None,
+        margemDesejada=float(produto.margem_desejada) if incluir_custos and produto.margem_desejada is not None else None,
         imagem=produto.imagem,
         ativo=produto.ativo,
         tempoPreparo=produto.tempo_preparo,

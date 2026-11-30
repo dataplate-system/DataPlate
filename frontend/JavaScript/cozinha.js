@@ -37,6 +37,7 @@ function origemPedido(order) {
 const ACTIVE_STATUSES = ['RECEBIDO', 'EM_PREPARO', 'PRONTO'];
 const AUTO_REFRESH_MS = 15000;
 const KITCHEN_CHECKLIST_KEY = 'dataplate:kitchenChecklist';
+const KITCHEN_PRINTED_ORDERS_KEY = 'dataplate:kitchenPrintedOrders';
 
 const STATUS_META = {
   RECEBIDO: {
@@ -144,6 +145,12 @@ let fallbackNoticeShown = false;
 let checklistState = {};
 const updatingOrderIds = new Set();
 let closedOrders = new Map();
+let kitchenOrdersLoadedOnce = false;
+const knownKitchenOrderIds = new Set();
+const kitchenPrintQueue = [];
+let activeKitchenPrint = null;
+const savedPrintedKitchenOrderIds = readJsonStorage(KITCHEN_PRINTED_ORDERS_KEY, []);
+const printedKitchenOrderIds = new Set((Array.isArray(savedPrintedKitchenOrderIds) ? savedPrintedKitchenOrderIds : []).map(String));
 
 function readSession() {
   try {
@@ -292,6 +299,7 @@ async function apiFetch(endpoint, options = {}) {
   }
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
+    ...(options.method && options.method !== 'GET' ? {} : { cache: 'no-store' }),
     headers
   });
   if (response.status === 401 && session?.token) handleSessionExpired();
@@ -345,6 +353,69 @@ function formatTime(value) {
   if (Number.isNaN(date.getTime())) return '--:--';
   return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
+
+function buildKitchenPrintMarkup(order, isTest = false) {
+  const items = isTest
+    ? [{ quantidade: 1, nomeProduto: 'Impressao de teste', observacao: 'Impressora termica DataPlate' }]
+    : getItems(order);
+  const titulo = isTest ? 'Teste de impressora' : `Pedido #${order.id}`;
+  const origem = isTest ? 'DataPlate' : origemPedido(order);
+  const dataHora = isTest ? new Date().toLocaleString('pt-BR') : new Date(order.dataHora).toLocaleString('pt-BR');
+  const observacoes = order.observacoesCozinha || order.observacoes;
+
+  return `
+    <article class="thermal-ticket">
+      <header class="thermal-ticket-header">
+        <strong>DATAPLATE</strong>
+        <span>${isTest ? 'Teste de impressora' : 'Pedido da cozinha'}</span>
+      </header>
+      <h1>${escapeHtml(titulo)}</h1>
+      <p class="thermal-ticket-meta"><strong>${escapeHtml(origem)}</strong><br>${escapeHtml(dataHora)}</p>
+      <hr>
+      <h2>ITENS</h2>
+      <div class="thermal-ticket-items">
+        ${items.map((item) => `
+          <div class="thermal-ticket-item">
+            <strong>${escapeHtml(item.quantidade || 0)}x</strong>
+            <span>${escapeHtml(item.nomeProduto || 'Item')}</span>
+          </div>
+          ${item.observacao ? `<p class="thermal-ticket-note"><strong>Obs. item:</strong> ${escapeHtml(item.observacao)}</p>` : ''}
+        `).join('')}
+      </div>
+      ${!isTest && observacoes ? `<section class="thermal-ticket-order-note"><strong>OBSERVAÇÕES DO PEDIDO</strong><p>${escapeHtml(observacoes)}</p></section>` : ''}
+      <hr>
+      <footer>${isTest ? 'Impressora configurada pelo Painel da Cozinha' : 'Fim do pedido'}</footer>
+    </article>
+  `;
+}
+
+function runKitchenPrintQueue() {
+  if (activeKitchenPrint || !kitchenPrintQueue.length) return;
+  activeKitchenPrint = kitchenPrintQueue.shift();
+  const root = document.getElementById('kitchenPrintRoot');
+  if (!root) { activeKitchenPrint = null; return; }
+  root.innerHTML = buildKitchenPrintMarkup(activeKitchenPrint.order, activeKitchenPrint.isTest);
+  window.setTimeout(() => window.print(), 80);
+}
+
+function enqueueKitchenPrint(order, isTest = false) {
+  if (!isTest) {
+    const id = String(order?.id ?? '');
+    if (!id || order.status !== 'RECEBIDO' || printedKitchenOrderIds.has(id)) return;
+    printedKitchenOrderIds.add(id);
+    writeJsonStorage(KITCHEN_PRINTED_ORDERS_KEY, Array.from(printedKitchenOrderIds).slice(-500));
+    knownKitchenOrderIds.add(id);
+  }
+  kitchenPrintQueue.push({ order: order || {}, isTest });
+  runKitchenPrintQueue();
+}
+
+window.addEventListener('afterprint', () => {
+  activeKitchenPrint = null;
+  const root = document.getElementById('kitchenPrintRoot');
+  if (root) root.replaceChildren();
+  window.setTimeout(runKitchenPrintQueue, 150);
+});
 
 function elapsedMinutes(value) {
   if (!value) return 0;
@@ -576,7 +647,7 @@ function buildCard(order) {
               : '<div class="card-item">Sem itens</div>'
           }
         </div>
-        ${order.observacoes ? `<div class="card-obs">Obs: ${escapeHtml(order.observacoes)}</div>` : ''}
+        ${(order.observacoesCozinha || order.observacoes) ? `<div class="card-kitchen-note"><strong>Observações do carrinho para a cozinha</strong><span>${escapeHtml(order.observacoesCozinha || order.observacoes)}</span></div>` : ''}
         ${chips || formatTime(order.dataHora) ? `
         <div class="card-footer">
           <div class="card-chips">${chips}</div>
@@ -845,6 +916,12 @@ async function loadOrders({ silent = false } = {}) {
     const novos = ativos.concat(
       Array.from(closedOrders.values()).filter((order) => !ativosIds.has(orderKey(order.id)))
     );
+    if (kitchenOrdersLoadedOnce) {
+      novos.filter((order) => order.status === 'RECEBIDO' && !knownKitchenOrderIds.has(String(order.id)))
+        .forEach((order) => enqueueKitchenPrint(order));
+    }
+    novos.forEach((order) => knownKitchenOrderIds.add(String(order.id)));
+    kitchenOrdersLoadedOnce = true;
     verificarNovosPedidosAudio(novos);
     verificarCancelamentos(novos);
     kitchenOrders = novos;
@@ -1016,6 +1093,7 @@ function connectKitchenWebSocket() {
       if (payload?.pedido) {
         const [pedido] = normalizeOrders([payload.pedido]);
         rememberClosedOrder(pedido);
+        if (payload?.type === 'NOVO_PEDIDO') enqueueKitchenPrint(pedido);
       }
       if (payload?.type === 'NOVO_PEDIDO') {
         tocarNotificacaoNovoPedido();
@@ -1116,6 +1194,10 @@ async function saveOrderEdit(event) {
 function bindEvents() {
   let cancelOrderId = null;
   const cancelDialog = document.getElementById('cancelOrderDialog');
+  document.getElementById('selectKitchenPrinter')?.addEventListener('click', () => {
+    showToast('Na janela de impressão, escolha sua impressora térmica e confirme o teste.', 'info');
+    enqueueKitchenPrint({}, true);
+  });
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-cancel-order]');
     if (!button) return;

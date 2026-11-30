@@ -751,7 +751,8 @@ def _gerar_numero_pedido() -> str:
 
 
 def _observacoes_pedido(request: PedidoCreateRequest, venda_caixa: bool) -> str | None:
-    obs = "" if request.observacoes is None else request.observacoes.strip()
+    valor_observacoes = request.observacoesCozinha or request.observacoes
+    obs = "" if valor_observacoes is None else valor_observacoes.strip()
     if not venda_caixa:
         return obs or None
     forma = "NAO_INFORMADO" if request.formaPagamento is None else request.formaPagamento.strip()
@@ -856,6 +857,7 @@ def _to_response(pedido: Pedido, mesas: dict[int, int]) -> PedidoResponse:
         atualizadoEm=pedido.atualizado_em,
         valorTotal=float(pedido.valor_total),
         observacoes=_observacoes_visiveis(pedido.observacoes),
+        observacoesCozinha=_observacoes_visiveis(pedido.observacoes),
         itens=itens,
     )
 

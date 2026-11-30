@@ -1,13 +1,12 @@
 ﻿<!DOCTYPE html>
 <html lang="pt-br">
 <head>
-  <link rel="stylesheet" href="../Css/observacao-item.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
   <title>DataPlate</title>
   <link rel="icon" href="../images/brand/logo-dataplate.png">
-  <link rel="stylesheet" href="../Css/user.css?v=20261123-banner-sem-nome">
+  <link rel="stylesheet" href="../Css/user.css?v=20261129-nao-avaliar-sem-sublinhado">
   <link rel="stylesheet" href="../Css/design-system.css?v=20260910-unified">
   <link rel="stylesheet" href="../Css/responsive.css?v=20261005-mobile-mesas" />
   <link rel="stylesheet" href="../Css/mobile.css?v=1">
@@ -15,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
-  <link rel="stylesheet" href="../Css/user-menu.css?v=20261123-carimbo-esgotado">
+  <link rel="stylesheet" href="../Css/user-menu.css?v=20261129-barra-produto-carrinho">
   <link rel="manifest" href="../manifest.webmanifest">
   <script src="../JavaScript/mobile-runtime.js?v=20261103-conexao"></script>
 </head>
@@ -26,7 +25,6 @@
   🛒
   <span id="badgePedido" class="cart-badge" style="display:none"></span>
 </button>
-
 <div id="mesaSelectorOverlay" class="dp-mesa-overlay" style="display:none;position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#1a1a2e,#16213e);align-items:center;justify-content:center;padding:24px">
   <div class="dp-mesa-card" style="background:#fff;border-radius:20px;width:min(100%,360px);padding:28px 24px;text-align:center">
     <img src="../images/brand/logo-dataplate.png" alt="DataPlate" style="width:80px;height:80px;object-fit:contain;margin-bottom:12px">
@@ -49,7 +47,7 @@
 <div id="telaPagamento" style="display:none;">
 
   <header class="topo">
-    <button class="voltar" onclick="fecharTelaPagamento()">←</button>
+    <button type="button" class="voltar" aria-label="Voltar" onclick="fecharTelaPagamento()">←</button>
 
     <img src="../images/brand/logo-dataplate.png" class="logo-topo">
 
@@ -119,7 +117,6 @@
 
   
 
- <ul id="resumoItensPagamento" aria-label="Itens do pedido"></ul>
  <div class="resumo-pagamento total-unico">
 
   <span>Total do Pedido</span>
@@ -141,7 +138,7 @@
 <div id="telaPix" style="display:none; padding:20px;">
 
   <header class="topo">
-    <button class="voltar" onclick="fecharTelaPagamento()">←</button>
+    <button type="button" class="voltar" aria-label="Voltar" onclick="fecharTelaPagamento()">←</button>
 
     <img src="../images/brand/logo-dataplate.png" class="logo-topo">
 
@@ -260,7 +257,14 @@
 <!-- TELA DE STATUS DO PEDIDO -->
 <div id="telaStatus" style="display:none; padding:20px;">
 
-  <h1 style="text-align:center;">Status do Pedido</h1>
+  <header class="topo status-topo">
+    <button type="button" class="voltar" aria-label="Voltar" onclick="fecharTelaPagamento()">←</button>
+    <img src="../images/brand/logo-dataplate.png" class="logo-topo" alt="Logo do restaurante">
+    <div class="status-topo-spacer" aria-hidden="true"></div>
+  </header>
+  <h1 class="status-page-title">Status do Pedido</h1>
+  <label id="rotuloSeletorPedidoStatus" class="rotulo-seletor-pedido" for="seletorPedidoStatus" hidden>Escolha qual pedido acompanhar:</label>
+  <select id="seletorPedidoStatus" class="seletor-pedido-status" hidden></select>
   <p id="pedidoNumero" style="text-align:center;">Pedido #—</p>
   <p id="pedidoAtualizacao" class="pedido-atualizacao" role="status" aria-live="polite">Buscando atualização do pedido...</p>
 
@@ -290,19 +294,20 @@
 
     <div id="avaliacaoPedido" style="display:none; margin-top:20px; text-align:left; background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:16px; box-shadow:0 12px 28px rgba(15,23,42,.06);">
       <h3 style="margin:0 0 10px; font-size:20px;">Como foi seu pedido?</h3>
-      <div id="avaliacaoEstrelas" aria-label="Avaliar pedido" style="display:flex; gap:8px; margin-bottom:12px;">
-        <button type="button" class="avaliacao-estrela" data-nota="1" aria-label="Nota 1 de 5" style="font-size:28px; background:none; border:none; color:#d1d5db; cursor:pointer; padding:0;">★</button>
-        <button type="button" class="avaliacao-estrela" data-nota="2" aria-label="Nota 2 de 5" style="font-size:28px; background:none; border:none; color:#d1d5db; cursor:pointer; padding:0;">★</button>
-        <button type="button" class="avaliacao-estrela" data-nota="3" aria-label="Nota 3 de 5" style="font-size:28px; background:none; border:none; color:#d1d5db; cursor:pointer; padding:0;">★</button>
-        <button type="button" class="avaliacao-estrela" data-nota="4" aria-label="Nota 4 de 5" style="font-size:28px; background:none; border:none; color:#d1d5db; cursor:pointer; padding:0;">★</button>
-        <button type="button" class="avaliacao-estrela" data-nota="5" aria-label="Nota 5 de 5" style="font-size:28px; background:none; border:none; color:#d1d5db; cursor:pointer; padding:0;">★</button>
+      <div id="avaliacaoEstrelas" role="group" aria-label="Avaliar pedido" style="display:flex; gap:8px; margin-bottom:12px;">
+        <button type="button" class="avaliacao-estrela" data-nota="1" aria-label="Nota 1 de 5" aria-pressed="false">★</button>
+        <button type="button" class="avaliacao-estrela" data-nota="2" aria-label="Nota 2 de 5" aria-pressed="false">★</button>
+        <button type="button" class="avaliacao-estrela" data-nota="3" aria-label="Nota 3 de 5" aria-pressed="false">★</button>
+        <button type="button" class="avaliacao-estrela" data-nota="4" aria-label="Nota 4 de 5" aria-pressed="false">★</button>
+        <button type="button" class="avaliacao-estrela" data-nota="5" aria-label="Nota 5 de 5" aria-pressed="false">★</button>
       </div>
       <textarea id="avaliacaoComentario" rows="3" maxlength="300" placeholder="Comentário opcional (até 300 caracteres)" style="width:100%; box-sizing:border-box; border:1px solid #d1d5db; border-radius:10px; padding:10px 12px; resize:none; font:inherit;"></textarea>
       <button id="btnEnviarAvaliacao" type="button" class="btn-carrinho" style="margin-top:12px; width:100%;">Enviar avaliação</button>
+      <button id="btnNaoAvaliar" type="button" class="btn-nao-avaliar">Não avaliar</button>
       <p id="avaliacaoMensagem" class="pedido-atualizacao" style="margin-top:8px; min-height:1.2em;"></p>
     </div>
 
-     <button class="btn-novo-pedido" onclick="novoPedido()">
+     <button class="btn-novo-pedido" onclick="fazerOutroPedido()">
   🔄 Fazer novo pedido
      </button>
 
@@ -313,7 +318,7 @@
 <div id="telaCarrinho" style="display:none; padding:20px;">
 
   <header class="topo">
-    <button class="voltar" onclick="voltarCarrinho()">←</button>
+    <button type="button" class="voltar" aria-label="Voltar" onclick="voltarCarrinho()">←</button>
     
      <img src="../images/brand/logo-dataplate.png" class="logo-topo">
 
@@ -800,7 +805,9 @@
   
 
 
-<script src="../JavaScript/observacao-item.js"></script>
-<script src="../JavaScript/user.js?v=20261123-observacoes-item"></script>
+<script src="../JavaScript/user.js?v=20261130-observacao-contrato-cozinha"></script>
 </body>
 </html>
+
+
+

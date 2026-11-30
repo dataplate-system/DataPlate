@@ -111,6 +111,8 @@ class Produto(Base):
     nome: Mapped[str] = mapped_column(String(200), nullable=False)
     descricao: Mapped[str | None] = mapped_column(Text)
     preco: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    custo_unitario: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    margem_desejada: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     imagem: Mapped[str | None] = mapped_column(Text)
     ativo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     tempo_preparo: Mapped[int | None] = mapped_column(Integer)

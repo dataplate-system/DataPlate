@@ -80,6 +80,8 @@ SCHEMA_COLUNAS = (
     ("pedido", "pago_em", "ALTER TABLE pedido ADD COLUMN IF NOT EXISTS pago_em TIMESTAMP"),
     ("pedido", "forma_pagamento", "ALTER TABLE pedido ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(30)"),
     # Migracao 017: item esgotado no cardapio.
+    ("produto", "custo_unitario", "ALTER TABLE produto ADD COLUMN IF NOT EXISTS custo_unitario NUMERIC(10, 2) CONSTRAINT ck_produto_custo_unitario_nao_negativo CHECK (custo_unitario IS NULL OR custo_unitario >= 0)"),
+    ("produto", "margem_desejada", "ALTER TABLE produto ADD COLUMN IF NOT EXISTS margem_desejada NUMERIC(5, 2) CONSTRAINT ck_produto_margem_desejada_valida CHECK (margem_desejada IS NULL OR (margem_desejada >= 0 AND margem_desejada < 100))"),
     ("produto", "esgotado", "ALTER TABLE produto ADD COLUMN IF NOT EXISTS esgotado BOOLEAN NOT NULL DEFAULT FALSE"),
     ("produto", "esgotado_motivo", "ALTER TABLE produto ADD COLUMN IF NOT EXISTS esgotado_motivo VARCHAR(120)"),
     ("produto", "esgotado_em", "ALTER TABLE produto ADD COLUMN IF NOT EXISTS esgotado_em TIMESTAMP"),
