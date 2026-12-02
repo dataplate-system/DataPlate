@@ -2913,6 +2913,34 @@ tr.skeleton-row td { padding-top: 14px; padding-bottom: 14px; }
 
 .order-urgent-label { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #fff1f2; color: #9f1239; font-weight: 800; }
 
+.table-print-modal-content { width: min(1000px, 96vw); max-height: 94vh; overflow: auto; }
+.table-print-controls { display: flex; justify-content: space-between; gap: 16px; margin: 16px 0; }
+.table-print-selection { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; max-height: 180px; overflow: auto; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.table-print-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+.table-print-preview[hidden], #tablePrintActions[hidden] { display: none !important; }
+.table-print-card { min-height: 300px; border: 2px dashed #94a3b8; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; color: #111827; }
+.table-print-restaurant { font-size: 19px; }
+.table-print-card h2 { margin: 4px; font-size: 34px; }
+.table-print-card img { width: 180px; height: 180px; object-fit: contain; }
+.table-print-card p { max-width: 240px; margin: 6px 0 0; font-size: 14px; }
+
+@page { size: A4 portrait; margin: 10mm; }
+@media print {
+  body * { visibility: hidden !important; }
+  #tablePrintModal, #tablePrintModal * { visibility: visible !important; }
+  #tablePrintModal { display: block !important; position: absolute; inset: 0; width: auto; height: auto; background: none; }
+  #tablePrintModal .table-print-modal-content { position: static; width: auto; max-width: none; max-height: none; overflow: visible; padding: 0; border: 0; box-shadow: none; }
+  #tablePrintModal .print-ui { display: none !important; }
+  #tablePrintPreview { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 5mm; padding: 0; }
+  #tablePrintPreview[data-count="4"] .table-print-card { height: 132mm; min-height: 0; box-sizing: border-box; }
+  #tablePrintPreview[data-count="6"] .table-print-card { height: 88mm; min-height: 0; box-sizing: border-box; }
+  .table-print-card { break-inside: avoid; border: 1px dashed #64748b; border-radius: 3mm; padding: 7mm; }
+  .table-print-card img { width: 48mm; height: 48mm; }
+  #tablePrintPreview[data-count="6"] .table-print-card img { width: 35mm; height: 35mm; }
+  .table-print-card h2 { font-size: 26pt; }
+  .table-print-card p { font-size: 10pt; }
+}
+
 /* Item esgotado (#74) na lista do cardapio: nome apagado e motivo abaixo, sem selo. */
 .data-table .produto-esgotado-nome { color: #94a3b8; }
 .data-table .produto-esgotado-motivo { display: block; margin-top: 2px; color: #b91c1c; font-size: 12px; font-weight: 600; }

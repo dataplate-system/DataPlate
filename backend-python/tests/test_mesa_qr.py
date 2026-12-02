@@ -93,6 +93,31 @@ class MesaQrTest(TesteComBanco):
             self.assertEqual(corpo["numero"], mesa.numero)
             self.assertEqual(corpo["status"], status)
 
+    def test_gerente_troca_token_e_qr_antigo_deixa_de_identificar_mesa(self):
+        mesa = self.criar_mesa()
+        token_antigo = mesa.qr_code_token
+
+        resposta = self.client.post(f"/api/mesas/{mesa.id}/qrcode/novo", json={})
+
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.db.refresh(mesa)
+        self.assertNotEqual(mesa.qr_code_token, token_antigo)
+        self.assertIsNotNone(mesa.qr_code_gerado_em)
+        self.assertEqual(self.client.get(f"/api/mesas/por-token/{token_antigo}").status_code, 404)
+        novo = self.client.get(f"/api/mesas/por-token/{mesa.qr_code_token}")
+        self.assertEqual(novo.status_code, 200, novo.text)
+        self.assertEqual(novo.json()["mesaId"], mesa.id)
+
+    def test_somente_gerente_pode_trocar_qr_code(self):
+        mesa = self.criar_mesa()
+        token_antigo = mesa.qr_code_token
+        for role in ("FUNCIONARIO", "CAIXA", "COZINHA", "ADMIN"):
+            self.usuario.role = role
+            resposta = self.client.post(f"/api/mesas/{mesa.id}/qrcode/novo", json={})
+            self.assertEqual(resposta.status_code, 403, role)
+            self.db.refresh(mesa)
+            self.assertEqual(mesa.qr_code_token, token_antigo)
+
     def test_limita_pedidos_repetidos_da_mesma_mesa(self):
         mesa = self.criar_mesa("ocupada")
         with patch.object(pedidos_qr_por_mesa, "maximo", 2):

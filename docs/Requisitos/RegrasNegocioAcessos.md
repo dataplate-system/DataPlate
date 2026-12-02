@@ -412,7 +412,7 @@ Notas:
 - **Descrição:** O token do QR Code identifica a mesa e só pode ser obtido por quem gera o QR Code.
 - **Perfis:** Gerente.
 - **Condição/Exceção:** O Gerente pode regenerar o token, o que invalida o QR Code anterior.
-- **Comportamento do sistema:** `GET /api/mesas/{id}/qrcode.svg` exige o perfil Gerente. Listagens de mesas não expõem o token.
+- **Comportamento do sistema:** `GET /api/mesas/{id}/qrcode.svg` e `POST /api/mesas/{id}/qrcode/novo` exigem o perfil Gerente. A troca substitui o token, registra qr_code_gerado_em e faz o token anterior deixar de resolver a mesa. Listagens de mesas não expõem o token.
 
 ## RN-AC53 - Canal de tempo real
 - **Descrição:** A conexão WebSocket exige autenticação, e cada conexão recebe apenas os eventos permitidos ao seu perfil.
