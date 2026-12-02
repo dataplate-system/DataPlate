@@ -143,6 +143,7 @@ class Mesa(Base):
         nullable=False,
         server_default=text("gen_random_uuid()"),
     )
+    qr_code_gerado_em: Mapped[datetime | None] = mapped_column(DateTime, default=datetime.now)
     ativo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 

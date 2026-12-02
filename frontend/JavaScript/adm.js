@@ -2090,6 +2090,7 @@ function buildTableActions(table) {
 
   return `
     <button class="btn-small" onclick="abrirQRCodeMesa(${table.id})">QR Code</button>
+    <button class="btn-small" onclick="gerarNovoCodigoMesa(${table.id})">Gerar novo código</button>
     <button class="btn-small" onclick="openTableModal(${table.id})">Editar</button>
     <button class="btn-small" onclick="reserveTable(${table.id})">${reserveLabel}</button>
     ${occupyButton}
@@ -2171,6 +2172,74 @@ window.abrirQRCodeMesa = function(tableId) {
     }
   };
   window.openModal('tableQrModal');
+};
+
+window.gerarNovoCodigoMesa = async function(tableId) {
+  const table = getTables().find((item) => Number(item.id) === Number(tableId));
+  if (!table) return showToast('Mesa não encontrada.');
+  const ok = await showConfirmModal('Gerar novo código?', `O QR Code atual da Mesa ${escapeHtml(table.number)} deixará de funcionar imediatamente. O cartão impresso antigo precisará ser substituído. Deseja continuar?`);
+  if (!ok) return;
+  try {
+    await postJson(`/mesas/${table.id}/qrcode/novo`, {});
+    showToast(`Novo código gerado para a Mesa ${table.number}.`, 'success');
+    carregarMesas();
+  } catch (error) {
+    showToast(error.message || 'Não foi possível gerar outro código.');
+  }
+};
+
+let tablePrintObjectUrls = [];
+window.abrirImpressaoQrMesas = function() {
+  const mesas = [...getTables()].sort((a, b) => Number(a.number) - Number(b.number));
+  const selection = document.getElementById('tablePrintSelection');
+  if (!mesas.length || !selection) return showToast('Cadastre mesas antes de imprimir os QR Codes.');
+  selection.innerHTML = mesas.map((mesa) => `<label><input type="checkbox" value="${mesa.id}" checked> Mesa ${escapeHtml(mesa.number)}</label>`).join('');
+  const selectAll = document.getElementById('tablePrintSelectAll');
+  selectAll.checked = true;
+  selectAll.onchange = () => selection.querySelectorAll('input').forEach((input) => { input.checked = selectAll.checked; });
+  selection.onchange = (event) => {
+    if (event.target.matches('input')) selectAll.checked = [...selection.querySelectorAll('input')].every((input) => input.checked);
+  };
+  document.querySelectorAll('#tablePrintModal .print-ui').forEach((element) => { element.hidden = false; });
+  document.getElementById('tablePrintPreview').hidden = true;
+  document.getElementById('tablePrintActions').hidden = true;
+  window.openModal('tablePrintModal');
+};
+
+window.prepararCartoesQr = async function() {
+  const selectedIds = [...document.querySelectorAll('#tablePrintSelection input:checked')].map((input) => Number(input.value));
+  const mesas = getTables().filter((mesa) => selectedIds.includes(Number(mesa.id))).sort((a, b) => Number(a.number) - Number(b.number));
+  if (!mesas.length) return showToast('Selecione ao menos uma mesa.');
+  const preview = document.getElementById('tablePrintPreview');
+  preview.innerHTML = '<p>Gerando cartões...</p>';
+  preview.hidden = false;
+  try {
+    tablePrintObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+    tablePrintObjectUrls = [];
+    const restaurante = await getJson('/restaurante');
+    const menuUrl = new URL('user.html', window.location.href);
+    const cards = await Promise.all(mesas.map(async (table) => {
+      const endpoint = `/mesas/${table.id}/qrcode.svg?url=${encodeURIComponent(menuUrl.href)}`;
+      const response = await apiFetch(endpoint);
+      if (!response.ok) throw await buildRequestError(response, endpoint, 'Não foi possível gerar o QR Code.');
+      const objectUrl = URL.createObjectURL(await response.blob());
+      tablePrintObjectUrls.push(objectUrl);
+      return `<article class="table-print-card"><strong class="table-print-restaurant">${escapeHtml(restaurante.nome || 'Restaurante')}</strong><h2>Mesa ${escapeHtml(table.number)}</h2><img src="${objectUrl}" alt="QR Code da Mesa ${escapeHtml(table.number)}"><p>Aponte a câmera para ver o cardápio e fazer seu pedido</p></article>`;
+    }));
+    preview.innerHTML = cards.join('');
+    preview.dataset.count = document.getElementById('tablePrintCount').value;
+    document.querySelectorAll('#tablePrintModal .print-ui').forEach((element) => { element.hidden = true; });
+    document.getElementById('tablePrintActions').hidden = false;
+  } catch (error) {
+    preview.innerHTML = '';
+    showToast(error.message || 'Não foi possível montar a prévia.');
+  }
+};
+
+window.voltarSelecaoQr = function() {
+  document.querySelectorAll('#tablePrintModal .print-ui').forEach((element) => { element.hidden = false; });
+  document.getElementById('tablePrintPreview').hidden = true;
+  document.getElementById('tablePrintActions').hidden = true;
 };
 
 function buildTableCard(table) {

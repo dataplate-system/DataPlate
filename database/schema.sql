@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS mesa (
     reserva_data_hora TIMESTAMP,
     observacoes TEXT,
     qr_code_token UUID NOT NULL DEFAULT gen_random_uuid(),
+    qr_code_gerado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT uq_mesa_numero UNIQUE (id_restaurante, numero)
 );
