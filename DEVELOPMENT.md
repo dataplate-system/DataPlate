@@ -378,9 +378,10 @@ Para limpar e repovoar os dados operacionais do Docker local, use
 `python -m app.local_test_data --reset` no container, com a API parada e um backup
 previo. Restaurante e cardapio sao preservados; usuarios, clientes, fornecedores,
 funcionarios, mesas, insumos, fichas, pedidos e historicos sao recriados.
-A carga recria os cinco logins, nove pedidos ativos recentes, historico de trinta
-dias e cenarios naturais de cancelamento. Tempos ativos ficam entre 5 e 19 minutos
-no momento da carga e continuam aumentando conforme o tempo real passa.
+A carga recria os cinco logins, onze pedidos ativos recentes, incluindo pedidos
+de balcão em RECEBIDO, EM_PREPARO e PRONTO, historico de trinta dias e cenarios
+naturais de cancelamento. Tempos ativos ficam entre 4 e 19 minutos no momento da
+carga e continuam aumentando conforme o tempo real passa.
 
 ## Item esgotado no cardapio
 

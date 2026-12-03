@@ -4,31 +4,53 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Painel de retirada | DataPlate</title>
-  <link rel="stylesheet" href="../Css/painel.css">
+  <link rel="icon" href="../images/brand/logo-dataplate.png">
+  <link rel="stylesheet" href="../Css/design-system.css?v=20260910-unified">
+  <link rel="stylesheet" href="../Css/brand.css?v=20261005-orange-brand">
+  <link rel="stylesheet" href="../Css/painel.css?v=20261130-painel-3">
   <script src="../JavaScript/mobile-runtime.js" defer></script>
-  <script src="../JavaScript/painel.js" defer></script>
+  <script src="../JavaScript/painel.js?v=20261130-painel-4" defer></script>
 </head>
 <body>
   <header>
     <div>
-      <p>Painel de retirada</p>
-      <h1 id="restaurante">DataPlate Restaurante</h1>
+      <a class="marca" href="painel.html" aria-label="DataPlate, painel de retirada">
+        <span class="dataplate-brand">
+          <strong class="dataplate-brand-name">DataPlate</strong>
+          <span class="dataplate-brand-mark" aria-hidden="true">
+            <img src="../images/brand/logo-dataplate.png" alt="">
+          </span>
+        </span>
+      </a>
+      <div class="cabecalho-titulo">
+        <h1 id="restaurante">DataPlate Restaurante</h1>
+        <p>Retirada de pedidos do balcão</p>
+      </div>
     </div>
     <div class="controles">
-      <button type="button" id="som" aria-pressed="false">Ativar som</button>
       <button type="button" id="telaCheia">Tela cheia</button>
+      <span id="conexaoPainel" class="conexao" role="status">Conectando…</span>
     </div>
   </header>
   <main>
-    <section aria-labelledby="tituloPreparo">
-      <h2 id="tituloPreparo">Em preparo</h2>
-      <ul id="preparo"></ul>
+    <section class="coluna preparo" aria-labelledby="tituloPreparo">
+      <div class="coluna-cabecalho">
+        <div><span class="etapa etapa-preparo">Acompanhe</span><h2 id="tituloPreparo">Em preparo</h2></div>
+        <span id="totalPreparo" class="contador" aria-label="Pedidos em preparo">0</span>
+      </div>
+      <ul id="preparo" class="lista-pedidos" aria-live="polite"></ul>
     </section>
-    <section class="retirada" aria-labelledby="tituloRetirada">
-      <h2 id="tituloRetirada">Pronto para retirar</h2>
-      <ul id="retirada"></ul>
+    <section class="coluna retirada" aria-labelledby="tituloRetirada">
+      <div class="coluna-cabecalho">
+        <div><span class="etapa etapa-retirada">Pode chamar o cliente</span><h2 id="tituloRetirada">Pronto para retirar</h2></div>
+        <span id="totalRetirada" class="contador" aria-label="Pedidos prontos para retirar">0</span>
+      </div>
+      <ul id="retirada" class="lista-pedidos" aria-live="polite"></ul>
     </section>
   </main>
-  <p id="mensagemPainel" role="status"></p>
+  <footer>
+    <p id="mensagemPainel" role="status">Pedidos de mesa e itens entregues imediatamente pelo PDV não aparecem neste painel.</p>
+    <time id="atualizadoEm"></time>
+  </footer>
 </body>
 </html>

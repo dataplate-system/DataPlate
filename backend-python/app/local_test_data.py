@@ -190,6 +190,8 @@ def populate(reset=False):
         active_states = ['RECEBIDO', 'RECEBIDO', 'EM_PREPARO', 'EM_PREPARO', 'PRONTO', 'PRONTO', 'SERVIDO', 'SERVIDO']
         for i, state in enumerate(active_states):
             add_order(f'T26-A-{i+1:02}', state, now - timedelta(minutes=5 + i * 2), tables[i], i)
+        add_order('T26-BALCAO-RECEBIDO', 'RECEBIDO', now - timedelta(minutes=4), None, 0, paid=True)
+        add_order('T26-BALCAO-PREPARO', 'EM_PREPARO', now - timedelta(minutes=7), None, 1, paid=True)
         add_order('T26-BALCAO-PAGO', 'PRONTO', now - timedelta(minutes=9), None, 4, paid=True)
         add_order('T26-CANCELADO-HOJE', 'CANCELADO', now - timedelta(minutes=8), None, 5)
         add_order('T26-VENDA-HOJE', 'ENTREGUE', now - timedelta(minutes=20), None, 6, paid=True)
