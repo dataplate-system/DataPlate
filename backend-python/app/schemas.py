@@ -225,6 +225,7 @@ class MesaResponse(BaseModel):
     reservaDataHora: datetime | None
     observacoes: str | None
     ativo: bool
+    qrCodeGeradoEm: datetime | None = None
 
 
 class ClienteRequest(BaseModel):

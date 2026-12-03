@@ -57,3 +57,6 @@ backup-imagens-*.json
 backup/
 
 .tmp/
+
+# Assets de apresentação (não vão pro repositório)
+docs/apresentacao/tap-v2.3/

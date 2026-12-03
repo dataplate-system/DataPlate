@@ -1,6 +1,7 @@
 from io import BytesIO
 from urllib.parse import urlencode, urlparse, urlunparse
-from uuid import UUID
+from uuid import UUID, uuid4
+from datetime import datetime
 
 import qrcode
 from qrcode.image.svg import SvgPathImage
@@ -45,7 +46,7 @@ def buscar_mesa_por_token(token: UUID, db: Session = Depends(get_db)) -> dict[st
         )
     )
     if mesa is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="QR Code de mesa invalido ou inativo.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Este QR Code não identifica uma mesa ativa.")
 
     return {
         "mesaId": mesa.id,
@@ -53,6 +54,18 @@ def buscar_mesa_por_token(token: UUID, db: Session = Depends(get_db)) -> dict[st
         "aberta": mesa.status == "ocupada",
         "status": mesa.status,
     }
+
+
+@router.post("/{mesa_id}/qrcode/novo", dependencies=[Depends(exigir_perfis(Role.GERENTE))])
+def regenerar_qrcode_mesa(mesa_id: int, db: Session = Depends(get_db)) -> dict[str, str]:
+    mesa = db.get(Mesa, mesa_id)
+    if mesa is None or not mesa.ativo:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Mesa nao encontrada: {mesa_id}")
+    mesa.qr_code_token = uuid4()
+    mesa.qr_code_gerado_em = datetime.now()
+    db.add(mesa)
+    db.commit()
+    return {"geradoEm": mesa.qr_code_gerado_em.isoformat()}
 
 
 @router.get("/{mesa_id}/qrcode.svg", dependencies=[Depends(exigir_perfis(Role.GERENTE))])
@@ -97,7 +110,7 @@ def gerar_qrcode_mesa(
     dependencies=[Depends(exigir_perfis(Role.GERENTE))],
 )
 def criar_mesa(request: MesaRequest, db: Session = Depends(get_db)) -> MesaResponse:
-    mesa = Mesa(id_restaurante=DEFAULT_RESTAURANTE_ID)
+    mesa = Mesa(id_restaurante=DEFAULT_RESTAURANTE_ID, qr_code_gerado_em=datetime.now())
     _apply_request(mesa, request)
     db.add(mesa)
     db.commit()
@@ -319,4 +332,5 @@ def _to_response(mesa: Mesa, ocultar_reserva: bool = False) -> MesaResponse:
         reservaDataHora=mesa.reserva_data_hora,
         observacoes=mesa.observacoes,
         ativo=mesa.ativo,
+        qrCodeGeradoEm=mesa.qr_code_gerado_em,
     )

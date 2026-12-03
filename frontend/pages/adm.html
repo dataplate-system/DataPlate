@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="../Css/minha-conta.css?v=20261123-conta" />
   <link rel="manifest" href="../manifest.webmanifest" />
   <script src="../JavaScript/mobile-runtime.js?v=20261103-conexao"></script>
-  <script src="../JavaScript/session-guard.js?v=20261123-minha-conta"></script>
+  <script src="../JavaScript/session-guard.js?v=20261123-nome-sessao"></script>
   <link rel="stylesheet" href="../Css/pedidos-ui.css?v=20261109-filtros" />
 </head>
 <body>
@@ -1074,6 +1074,7 @@
 
           <div class="section-toolbar table-toolbar">
             <button type="button" class="btn-primary" onclick="openTableModal()">+ Nova Mesa</button>
+            <button type="button" class="btn-secondary" onclick="abrirImpressaoQrMesas()">Imprimir QR Codes</button>
             <div class="toolbar-filters">
               <input id="tableSearch" type="text" placeholder="Pesquisar mesa, cliente ou área..." class="filter-input" />
               <select id="tableFilter" class="filter-select toolbar-filter-select" aria-label="Filtrar mesas">
@@ -1913,6 +1914,30 @@
       <div class="form-actions" style="justify-content:center">
         <button type="button" class="btn-secondary" onclick="closeModal('tableQrModal')">Fechar</button>
         <button type="button" class="btn-primary" id="tableQrDownload">Baixar QR Code</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="tablePrintModal">
+    <div class="modal-content table-print-modal-content">
+      <button class="modal-close print-ui" onclick="closeModal('tablePrintModal')" aria-label="Fechar">✕</button>
+      <div class="print-ui">
+        <div class="modal-header">Cartões de QR Code</div>
+        <p>Selecione as mesas e a quantidade de cartões por folha A4.</p>
+        <div class="table-print-controls">
+          <label><input type="checkbox" id="tablePrintSelectAll" checked> Todas as mesas</label>
+          <label>Cartões por folha <select id="tablePrintCount"><option value="4">4</option><option value="6">6</option></select></label>
+        </div>
+        <div id="tablePrintSelection" class="table-print-selection"></div>
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" onclick="closeModal('tablePrintModal')">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="prepararCartoesQr()">Visualizar cartões</button>
+        </div>
+      </div>
+      <div id="tablePrintPreview" class="table-print-preview" hidden></div>
+      <div class="form-actions print-ui" id="tablePrintActions" hidden>
+        <button type="button" class="btn-secondary" onclick="voltarSelecaoQr()">Voltar</button>
+        <button type="button" class="btn-primary" onclick="window.print()">Imprimir</button>
       </div>
     </div>
   </div>
