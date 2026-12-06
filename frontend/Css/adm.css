@@ -2260,7 +2260,13 @@ tr.skeleton-row td { padding-top: 14px; padding-bottom: 14px; }
   color: var(--color-text);
 }
 
-#addDishModal .modal-close.admin-back-button {
+#addDishModal .modal-close.admin-back-button,
+#tableModal .modal-close.admin-back-button,
+#addClientModal .modal-close.admin-back-button,
+#addFunctModal .modal-close.admin-back-button,
+#addSupplierModal .modal-close.admin-back-button,
+#addInsumoModal .modal-close.admin-back-button,
+#addUserModal .modal-close.admin-back-button {
   position:absolute;
   right:16px;
   top:16px;
@@ -2275,13 +2281,25 @@ tr.skeleton-row td { padding-top: 14px; padding-bottom: 14px; }
   color:var(--color-text);
 }
 
-#addDishModal .modal-close.admin-back-button:hover {
+#addDishModal .modal-close.admin-back-button:hover,
+#tableModal .modal-close.admin-back-button:hover,
+#addClientModal .modal-close.admin-back-button:hover,
+#addFunctModal .modal-close.admin-back-button:hover,
+#addSupplierModal .modal-close.admin-back-button:hover,
+#addInsumoModal .modal-close.admin-back-button:hover,
+#addUserModal .modal-close.admin-back-button:hover {
   border-color:var(--color-primary);
   background:#fff7f2;
   color:var(--color-primary);
 }
 
-#addDishModal .modal-close.admin-back-button svg {
+#addDishModal .modal-close.admin-back-button svg,
+#tableModal .modal-close.admin-back-button svg,
+#addClientModal .modal-close.admin-back-button svg,
+#addFunctModal .modal-close.admin-back-button svg,
+#addSupplierModal .modal-close.admin-back-button svg,
+#addInsumoModal .modal-close.admin-back-button svg,
+#addUserModal .modal-close.admin-back-button svg {
   width:20px;
   height:20px;
   fill:none;

@@ -349,9 +349,15 @@ function formatCurrency(value) {
 
 function formatTime(value) {
   if (!value) return '--:--';
-  const date = new Date(value);
+  const date = parseKitchenDate(value);
   if (Number.isNaN(date.getTime())) return '--:--';
-  return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+}
+
+function parseKitchenDate(value) {
+  if (!value) return new Date(NaN);
+  // A API envia datas sem offset no horário local do restaurante (São Paulo).
+  return new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(value) ? value : `${value}-03:00`);
 }
 
 function buildKitchenPrintMarkup(order, isTest = false) {
@@ -360,7 +366,7 @@ function buildKitchenPrintMarkup(order, isTest = false) {
     : getItems(order);
   const titulo = isTest ? 'Teste de impressora' : `Pedido #${order.id}`;
   const origem = isTest ? 'DataPlate' : origemPedido(order);
-  const dataHora = isTest ? new Date().toLocaleString('pt-BR') : new Date(order.dataHora).toLocaleString('pt-BR');
+  const dataHora = isTest ? new Date().toLocaleString('pt-BR') : parseKitchenDate(order.dataHora).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   const observacoes = order.observacoesCozinha || order.observacoes;
 
   return `
@@ -419,7 +425,7 @@ window.addEventListener('afterprint', () => {
 
 function elapsedMinutes(value) {
   if (!value) return 0;
-  const date = new Date(value);
+  const date = parseKitchenDate(value);
   if (Number.isNaN(date.getTime())) return 0;
   return Math.max(0, Math.round((Date.now() - date.getTime()) / 60000));
 }
@@ -556,7 +562,7 @@ function getFilteredOrders() {
         const warningDiff = Number(getSlaState(b).level === 'warning') - Number(getSlaState(a).level === 'warning');
         if (warningDiff !== 0) return warningDiff;
       }
-      return new Date(a.dataHora || 0) - new Date(b.dataHora || 0);
+      return parseKitchenDate(a.dataHora).getTime() - parseKitchenDate(b.dataHora).getTime();
     });
 }
 
@@ -827,7 +833,7 @@ function renderCancelados() {
   const hoje = new Date().toDateString();
   const cancelados = kitchenOrders
     .filter(o => o.status === 'CANCELADO' && new Date(o.dataHora).toDateString() === hoje)
-    .sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+    .sort((a, b) => parseKitchenDate(b.dataHora).getTime() - parseKitchenDate(a.dataHora).getTime());
 
   const countEl = document.getElementById('countCancelados');
   const listEl  = document.getElementById('listCancelados');
@@ -842,7 +848,7 @@ function renderCancelados() {
 function renderFinalizados() {
   const finalizados = kitchenOrders
     .filter((order) => order.status === 'SERVIDO' || order.status === 'ENTREGUE')
-    .sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+    .sort((a, b) => parseKitchenDate(b.dataHora).getTime() - parseKitchenDate(a.dataHora).getTime());
 
   const countEl = document.getElementById('countFinalizados');
   const listEl = document.getElementById('listFinalizados');

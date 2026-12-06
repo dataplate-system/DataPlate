@@ -5070,8 +5070,9 @@ function carregarCozinha() {
       const labelBotao   = { RECEBIDO: 'Iniciar Preparo', EM_PREPARO: 'Marcar Pronto', PRONTO: 'Confirmar entrega' }[p.status];
 
       // Calcula há quantos minutos o pedido foi criado
+  // A API grava dataHora no fuso do restaurante, sem informar o offset.
   const dataPedido = p.dataHora
-    ? new Date(p.dataHora.endsWith('Z') ? p.dataHora : `${p.dataHora}Z`)
+    ? new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(p.dataHora) ? p.dataHora : `${p.dataHora}-03:00`)
     : null;
 
   const minutosDecorridos = dataPedido
@@ -5115,7 +5116,8 @@ function carregarCozinha() {
     ${dataPedido
   ? dataPedido.toLocaleTimeString('pt-BR', {
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      timeZone: 'America/Sao_Paulo'
     })
   : ''}
   </div>
