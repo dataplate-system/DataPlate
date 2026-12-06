@@ -634,6 +634,8 @@ function navigateTo(sectionId, options = {}) {
     selectedSection.classList.add('active');
   }
   document.body.classList.toggle('admin-home-active', sectionId === 'home' || !selectedSection);
+  const backButton = document.getElementById('adminBackButton');
+  if (backButton) backButton.hidden = sectionId === 'home' || !selectedSection;
 
   // Hide logo and intro text when navigating to a section
   const logoCenter = document.querySelector('.logocenter');

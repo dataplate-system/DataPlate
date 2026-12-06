@@ -93,6 +93,10 @@ tr.skeleton-row td { padding-top: 14px; padding-bottom: 14px; }
   transition: background-color 0.2s, color 0.2s, border-color 0.2s;
 }
 
+#adminBackButton[hidden] {
+  display: none;
+}
+
 .admin-back-button:hover {
   border-color: var(--color-primary);
   background: #fff7f2;

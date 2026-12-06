@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dataplate-mobile-v4';
+const CACHE_NAME = 'dataplate-mobile-v5';
 const APP_SHELL = [
   './',
   './pages/adm-login.html',
@@ -29,5 +29,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).pathname.startsWith('/api/')) return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  event.respondWith(
+    fetch(event.request).catch(async () => {
+      const cachedResponse = await caches.match(event.request);
+      return cachedResponse || new Response('DataPlate indisponivel. Verifique a conexao e tente novamente.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    })
+  );
 });

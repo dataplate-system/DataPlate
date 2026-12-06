@@ -85,12 +85,23 @@ try {
     await expect(stat('Cozinha em preparo')).toHaveText('3');
     await expect(page.locator('#homeMesasDetalhe')).toHaveText('2 disponíveis');
     await expect(page.locator('#headerBreadcrumb')).toHaveText('Início›Dashboard');
-    await expect(page.locator('.admin-back-button')).toBeVisible();
+    await expect(page.locator('#adminBackButton')).toBeHidden();
     assert.equal(await page.locator('script[src*="/adm.js"]').count(), 1);
     assert.equal(await page.locator('.content-section .content-section').count(), 0);
     const metrics = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }));
     assert.ok(metrics.scrollWidth <= metrics.width + 2, `Overflow horizontal em ${width}px`);
     if (width >= 1024) {
+      await expect(page.locator('.home-shortcuts')).toBeVisible();
+      const navigationSummary = page.locator('#dashboardNavigation > summary');
+      const expandedNavigation = await navigationSummary.boundingBox();
+      await navigationSummary.click();
+      await expect(page.locator('.home-shortcuts')).not.toBeVisible();
+      const collapsedNavigation = await navigationSummary.boundingBox();
+      assert.ok(Math.abs(collapsedNavigation.width - expandedNavigation.width) < 1,
+        'Navegação fechada deve manter a largura retangular');
+      assert.ok(collapsedNavigation.width > collapsedNavigation.height,
+        'Navegação fechada deve permanecer retangular');
+      await navigationSummary.click();
       await expect(page.locator('.home-shortcuts')).toBeVisible();
       const side = await page.locator('.home-shortcuts').boundingBox();
       const dashboard = await page.locator('#dashboard').boundingBox();
@@ -109,14 +120,18 @@ try {
     for (const section of ['pedidos', 'rel-financeiro', 'config-restaurante', 'clientes']) {
       await page.locator(`.home-shortcuts button[onclick="navigateTo('${section}')"]`).click();
       await expect(page.locator(`#${section}.active`)).toBeVisible();
+      await expect(page.locator('#adminBackButton')).toBeVisible();
       await page.locator('.logo-text').click();
       await expect(page.locator('#home.active #dashboard')).toBeVisible();
+      await expect(page.locator('#adminBackButton')).toBeHidden();
     }
     await page.locator('.home-shortcuts button[onclick="navigateTo(\'clientes\')"]').click();
     await page.reload();
     await expect(page.locator('#clientes.active')).toBeVisible();
-    await page.locator('.admin-back-button').click();
+    await expect(page.locator('#adminBackButton')).toBeVisible();
+    await page.locator('#adminBackButton').click();
     await expect(page.locator('#home.active #dashboard')).toBeVisible();
+    await expect(page.locator('#adminBackButton')).toBeHidden();
     await page.goto(baseUrl + '/pages/adm.html#dashboard');
     await page.reload();
     await expect(page.locator('#home.active #dashboard')).toBeVisible();
