@@ -2244,6 +2244,25 @@ window.voltarSelecaoQr = function() {
   document.getElementById('tablePrintActions').hidden = true;
 };
 
+window.imprimirCartoesQr = async function() {
+  const preview = document.getElementById('tablePrintPreview');
+  const imagens = [...(preview?.querySelectorAll('img') || [])];
+  if (!imagens.length) return showToast('Gere a prévia dos QR Codes antes de imprimir.');
+  try {
+    await Promise.all(imagens.map((imagem) => {
+      if (imagem.complete && imagem.naturalWidth > 0) return Promise.resolve();
+      if (typeof imagem.decode === 'function') return imagem.decode();
+      return new Promise((resolve, reject) => {
+        imagem.onload = resolve;
+        imagem.onerror = () => reject(new Error('Não foi possível carregar um QR Code para impressão.'));
+      });
+    }));
+    window.print();
+  } catch (error) {
+    showToast(error.message || 'Não foi possível preparar os QR Codes para impressão.');
+  }
+};
+
 function buildTableCard(table) {
   const meta = getStatusMeta(table.status);
   const activeClass = selectedTableId === table.id ? 'active' : '';
