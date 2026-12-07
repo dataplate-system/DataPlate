@@ -170,6 +170,8 @@ A migracao `017_produto_esgotado.sql` (idempotente) cria em `produto` as colunas
 
 A migracao `018_custo_margem_produto.sql` (idempotente) adiciona o custo unitario e a margem desejada ao cadastro de produtos. O Docker Compose a executa na inicializacao, e a API cria as colunas que faltarem ao iniciar.
 
+A migracao `020_fornecedor_endereco.sql` (idempotente) grava o endereco do fornecedor (CEP, endereco, complemento, bairro, cidade e UF), que o formulario ja pedia; a lista de fornecedores mostra a cidade. A `021_usuario_ultimo_acesso.sql` cria `usuarios.ultimo_acesso`, atualizado a cada login, e exibido em Usuarios e Perfis. A lista de clientes passa a trazer `totalPedidos` e `totalGasto` (pedidos nao cancelados). O Docker Compose executa as duas migracoes na inicializacao, e a API cria as colunas que faltarem ao iniciar.
+
 Para recriar o banco local do zero:
 
 ```powershell

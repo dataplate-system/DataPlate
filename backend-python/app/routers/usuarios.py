@@ -155,6 +155,7 @@ def _to_response(usuario: User) -> UserResponse:
         ativo=bool(usuario.ativo),
         funcionarioId=usuario.funcionario_id,
         funcionarioNome=usuario.funcionario.nome if usuario.funcionario else None,
+        ultimoAcesso=usuario.ultimo_acesso,
     )
 
 

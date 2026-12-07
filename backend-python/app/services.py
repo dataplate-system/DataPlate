@@ -25,6 +25,8 @@ def login(db: Session, request: AuthLoginRequest) -> AuthResponse:
     user = _get_user_by_cpf(db, request.cpf)
     if user is None or not user.ativo or not verify_password(request.senha, user.senha_hash):
         raise _bad_credentials("CPF ou senha invalidos")
+    user.ultimo_acesso = datetime.now()
+    db.commit()
     return _to_auth_response(user)
 
 

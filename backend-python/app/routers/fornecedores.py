@@ -76,6 +76,13 @@ def _apply_request(fornecedor: Fornecedor, request: FornecedorRequest) -> None:
     fornecedor.especialidade = _blank_to_none(request.especialidade)
     fornecedor.telefone = _blank_to_none(request.telefone)
     fornecedor.email = _blank_to_none(request.email)
+    fornecedor.cep = _blank_to_none(request.cep)
+    fornecedor.endereco = _blank_to_none(request.endereco)
+    fornecedor.complemento = _blank_to_none(request.complemento)
+    fornecedor.bairro = _blank_to_none(request.bairro)
+    fornecedor.cidade = _blank_to_none(request.cidade)
+    uf = _blank_to_none(request.uf)
+    fornecedor.uf = uf.upper() if uf else None
     if fornecedor.ativo is None:
         fornecedor.ativo = True
 
@@ -105,6 +112,12 @@ def _to_response(fornecedor: Fornecedor) -> FornecedorResponse:
         especialidade=fornecedor.especialidade,
         telefone=fornecedor.telefone,
         email=fornecedor.email,
+        cep=fornecedor.cep,
+        endereco=fornecedor.endereco,
+        complemento=fornecedor.complemento,
+        bairro=fornecedor.bairro,
+        cidade=fornecedor.cidade,
+        uf=fornecedor.uf,
         ativo=fornecedor.ativo,
         criadoEm=fornecedor.criado_em,
     )

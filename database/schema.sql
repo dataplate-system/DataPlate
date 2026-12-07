@@ -126,6 +126,12 @@ CREATE TABLE IF NOT EXISTS fornecedores (
     especialidade VARCHAR(255),
     telefone VARCHAR(20),
     email VARCHAR(255),
+    cep VARCHAR(9),
+    endereco VARCHAR(255),
+    complemento VARCHAR(120),
+    bairro VARCHAR(120),
+    cidade VARCHAR(120),
+    uf CHAR(2),
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     criado_em TIMESTAMP NOT NULL DEFAULT now()
 );
@@ -138,6 +144,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     role VARCHAR(50) NOT NULL,
     email VARCHAR(255) UNIQUE,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    ultimo_acesso TIMESTAMP,
     CONSTRAINT chk_usuarios_role CHECK (role IN ('ADMIN', 'GERENTE', 'FUNCIONARIO', 'CAIXA', 'COZINHA'))
 );
 

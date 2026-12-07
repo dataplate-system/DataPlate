@@ -1530,7 +1530,11 @@ document.getElementById('addSupplierForm')?.addEventListener('submit', (e) => {
   const codeInput = e.target.querySelector('[name="codigo"]');
   const fd = new FormData(e.target);
   const telefones = [fd.get('phone'), fd.get('phone2')].filter(Boolean).join(' / ');
-  const payload = { codigo: codeInput?.value || null, razaoSocial: fd.get('company'), cnpj: fd.get('cnpj'), especialidade: fd.get('specialty'), telefone: telefones, email: fd.get('email') };
+  const payload = {
+    codigo: codeInput?.value || null, razaoSocial: fd.get('company'), cnpj: fd.get('cnpj'), especialidade: fd.get('specialty'),
+    telefone: telefones, email: fd.get('email'), cep: fd.get('cep'), endereco: fd.get('address'), complemento: fd.get('complemento'),
+    bairro: fd.get('bairro'), cidade: fd.get('cidade'), uf: fd.get('uf')
+  };
   const request = id ? putJson(`/fornecedores/${id}`, payload) : postJson('/fornecedores', payload);
   request
     .then((forn) => {
@@ -3698,6 +3702,11 @@ function formatDate(iso) {
   return new Date(iso).toLocaleDateString('pt-BR');
 }
 
+function formatDateTime(iso) {
+  if (!iso) return '-';
+  return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 function formatCurrency(v) {
   if (v == null) return '-';
   return 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -4345,7 +4354,7 @@ function buildLinhaCliente(c) {
     <td><strong>${escapeHtml(c.nome)}</strong></td>
     <td>${escapeHtml(c.email || '-')}</td>
     <td>${escapeHtml(c.telefone || '-')}</td>
-    <td>-</td><td>-</td>
+    <td>${Number(c.totalPedidos || 0)}</td><td>${formatCurrency(c.totalGasto || 0)}</td>
     <td><span class="badge badge-active">${c.ativo ? 'Ativo' : 'Inativo'}</span></td>
     <td>${formatDate(c.criadoEm)}</td>
     <td>
@@ -4426,7 +4435,7 @@ function buildLinhaFornecedor(f) {
     <td><strong>${escapeHtml(f.razaoSocial)}</strong></td>
     <td>${escapeHtml(f.telefone || '-')}</td>
     <td>${escapeHtml(f.email || '-')}</td>
-    <td>-</td>
+    <td>${escapeHtml(f.cidade ? [f.cidade, f.uf].filter(Boolean).join(' - ') : '-')}</td>
     <td><span class="badge badge-active">${f.ativo ? 'Ativo' : 'Inativo'}</span></td>
     <td>${formatDate(f.criadoEm)}</td>
     <td>
@@ -4673,6 +4682,12 @@ window.editarFornecedor = function(id) {
   form.querySelector('[name="cnpj"]').value = formatCnpj(fornecedor.cnpj || '');
   form.querySelector('[name="specialty"]').value = fornecedor.especialidade || '';
   form.querySelector('[name="email"]').value = fornecedor.email || '';
+  form.querySelector('[name="cep"]').value = fornecedor.cep || '';
+  form.querySelector('[name="address"]').value = fornecedor.endereco || '';
+  form.querySelector('[name="complemento"]').value = fornecedor.complemento || '';
+  form.querySelector('[name="bairro"]').value = fornecedor.bairro || '';
+  form.querySelector('[name="cidade"]').value = fornecedor.cidade || '';
+  form.querySelector('[name="uf"]').value = fornecedor.uf || '';
   const phones = splitPhone(fornecedor.telefone);
   form.querySelector('[name="phone"]').value = phones.phone;
   form.querySelector('[name="phone2"]').value = phones.phone2;
@@ -5855,7 +5870,7 @@ function buildLinhaUsuario(u) {
     <td><span class="badge ${USER_ROLE_CLASS[u.role] || 'badge-active'}">${escapeHtml(USER_ROLE_LABEL[u.role] || u.role || '-')}</span></td>
     <td>${escapeHtml(USER_ROLE_MODULES[u.role] || '-')}</td>
     <td><span class="badge ${ativo ? 'badge-active' : 'badge-danger'}">${ativo ? 'Ativo' : 'Inativo'}</span></td>
-    <td>-</td>
+    <td>${escapeHtml(formatDateTime(u.ultimoAcesso))}</td>
     <td>
       <button class="btn-icon btn-icon-edit" title="Editar" onclick="editarUsuario(${Number(u.id)})"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2L5 13l-2.5.5.5-2.5z"/></svg></button>
       ${toggleButton}

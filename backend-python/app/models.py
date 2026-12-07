@@ -51,6 +51,7 @@ class User(Base):
         unique=True,
     )
     funcionario: Mapped["Funcionario | None"] = relationship(back_populates="usuario")
+    ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class PasswordResetToken(Base):
@@ -198,6 +199,12 @@ class Fornecedor(Base):
     especialidade: Mapped[str | None] = mapped_column(String)
     telefone: Mapped[str | None] = mapped_column(String)
     email: Mapped[str | None] = mapped_column(String)
+    cep: Mapped[str | None] = mapped_column(String(9))
+    endereco: Mapped[str | None] = mapped_column(String(255))
+    complemento: Mapped[str | None] = mapped_column(String(120))
+    bairro: Mapped[str | None] = mapped_column(String(120))
+    cidade: Mapped[str | None] = mapped_column(String(120))
+    uf: Mapped[str | None] = mapped_column(String(2))
     ativo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     criado_em: Mapped[datetime | None] = mapped_column(DateTime)
     insumos: Mapped[list["Insumo"]] = relationship(

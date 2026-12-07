@@ -41,7 +41,23 @@ router = APIRouter(prefix="/api/clientes", tags=["clientes"])
 @router.get("", response_model=list[ClienteResponse], dependencies=[Depends(exigir_perfis(Role.GERENTE, Role.CAIXA))])
 def listar_clientes(db: Session = Depends(get_db)) -> list[ClienteResponse]:
     clientes = db.scalars(select(Cliente).where(Cliente.ativo.is_(True)).limit(500)).all()
-    return [_to_response(cliente) for cliente in clientes]
+    # Mesma regra do perfil do cliente: pedidos cancelados ficam fora.
+    totais = {
+        cliente_id: (int(quantidade), Decimal(gasto))
+        for cliente_id, quantidade, gasto in db.execute(
+            select(Pedido.id_cliente, func.count(Pedido.id), func.coalesce(func.sum(Pedido.valor_total), 0))
+            .where(Pedido.id_cliente.in_([cliente.id for cliente in clientes]), Pedido.id_status != STATUS_CANCELADO_ID)
+            .group_by(Pedido.id_cliente)
+        ).all()
+    } if clientes else {}
+    respostas = []
+    for cliente in clientes:
+        quantidade, gasto = totais.get(cliente.id, (0, Decimal("0")))
+        resposta = _to_response(cliente)
+        resposta.totalPedidos = quantidade
+        resposta.totalGasto = float(gasto)
+        respostas.append(resposta)
+    return respostas
 
 
 @router.post(

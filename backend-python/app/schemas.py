@@ -124,6 +124,7 @@ class UserResponse(BaseModel):
     ativo: bool
     funcionarioId: int | None = None
     funcionarioNome: str | None = None
+    ultimoAcesso: datetime | None = None
 
 
 class CategoriaRequest(BaseModel):
@@ -247,6 +248,9 @@ class ClienteResponse(BaseModel):
     endereco: str | None
     ativo: bool
     criadoEm: datetime | None
+    # Pedidos nao cancelados e quanto o cliente gastou neles (lista de clientes).
+    totalPedidos: int = 0
+    totalGasto: float = 0.0
 
 
 class ClientePratoFavoritoResponse(BaseModel):
@@ -301,6 +305,12 @@ class FornecedorRequest(BaseModel):
     especialidade: str | None = None
     telefone: str | None = None
     email: str | None = None
+    cep: str | None = Field(default=None, max_length=9)
+    endereco: str | None = Field(default=None, max_length=255)
+    complemento: str | None = Field(default=None, max_length=120)
+    bairro: str | None = Field(default=None, max_length=120)
+    cidade: str | None = Field(default=None, max_length=120)
+    uf: str | None = Field(default=None, max_length=2)
 
 
 class FornecedorResponse(BaseModel):
@@ -311,6 +321,12 @@ class FornecedorResponse(BaseModel):
     especialidade: str | None
     telefone: str | None
     email: str | None
+    cep: str | None = None
+    endereco: str | None = None
+    complemento: str | None = None
+    bairro: str | None = None
+    cidade: str | None = None
+    uf: str | None = None
     ativo: bool
     criadoEm: datetime | None
 
